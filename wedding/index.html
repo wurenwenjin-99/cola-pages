@@ -80,6 +80,7 @@ body{display:flex;align-items:center;justify-content:center}
   font-size:15px;line-height:1;cursor:pointer;font-family:var(--font);
 }
 #sound.off::after{content:"";position:absolute;left:2px;right:2px;top:50%;height:2px;background:var(--rust);transform:rotate(-40deg)}
+#sound{z-index:15}
 
 /* 报名表单 */
 #mask{position:absolute;inset:0;background:rgba(18,11,6,.62);opacity:0;pointer-events:none;transition:.25s;z-index:20}
@@ -110,6 +111,26 @@ body{display:flex;align-items:center;justify-content:center}
   background:transparent;border:none;color:#8a6a45;cursor:pointer;
 }
 
+/* 收到啦弹窗 */
+#okMask{
+  position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;
+  padding:0 9%;background:rgba(18,11,6,.62);opacity:0;pointer-events:none;transition:.22s;
+}
+#okMask.show{opacity:1;pointer-events:auto}
+#ok{
+  position:relative;width:100%;padding:20px 18px 16px;text-align:center;
+  opacity:0;transform:scale(.96);transition:opacity .24s,transform .24s;
+}
+#ok.show{opacity:1;transform:none}
+#ok .okTitle{font-size:17px;letter-spacing:5px;color:var(--rust);margin-bottom:12px}
+#ok .okWho{font-size:15px;line-height:1.8;margin-bottom:13px}
+#ok .okDm{font-size:12px;line-height:1.85;color:#6b4a2a;background:#fdf6e0;border:2px dashed #cbb389;padding:10px;text-align:left}
+#ok .okDm b{color:var(--rust);font-size:14px;letter-spacing:1px}
+#ok button{width:100%;margin-top:15px;padding:12px;font-size:15px;letter-spacing:4px;font-family:var(--font);
+  color:var(--paper);background:var(--rust);border:3px solid var(--edge2);cursor:pointer;
+  box-shadow:inset 0 -4px 0 rgba(0,0,0,.28)}
+#ok button:active{transform:translateY(2px)}
+
 /* 照片灯箱 */
 #box{
   position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;
@@ -134,7 +155,7 @@ body{display:flex;align-items:center;justify-content:center}
   <div id="hint" class="px">轻触开始</div>
 
   <div id="dlg" class="px panel">
-    <div id="dlgName">牧场</div>
+    <div id="dlgName">家</div>
     <div id="dlgText"></div>
     <div id="dlgNext">▼</div>
   </div>
@@ -163,6 +184,15 @@ body{display:flex;align-items:center;justify-content:center}
     <div id="err"></div>
     <button id="btnSubmit">提 交</button>
     <button id="btnCancel">先不填</button>
+  </div>
+
+  <div id="okMask" class="px">
+  <div id="ok" class="px panel">
+    <div class="okTitle">收 到 啦</div>
+    <div class="okWho" id="okWho"></div>
+    <div class="okDm">为了不漏掉你的回执，麻烦再私信我们一句<br><b>「我要来！」</b><br>这样就算这里出了岔子，我们也一定看得到。</div>
+    <button id="btnOk">好</button>
+  </div>
   </div>
 
   <div id="box" class="px">
@@ -272,48 +302,30 @@ function flowerString(){
     if((x/6|0)%2===0) px(x-1,y+1,1,1,'#d98f9a');
   }
 }
-function portrait(cx,cy,kind){
-  // 相框内的小像素肖像 8x10 区域
-  var x=cx, y=cy;
-  if(kind==='bride'){
-    px(x+2,y,4,1,C.hairB); px(x+1,y+1,6,3,C.hairB);
-    px(x+2,y+3,4,3,C.skin); px(x+1,y+4,1,2,C.hairB); px(x+6,y+4,1,2,C.hairB);
-    px(x+3,y+4,1,1,C.ink); px(x+5,y+4,1,1,C.ink);
-    px(x+3,y+5,2,1,'#e39aa0');
-    px(x+1,y+6,6,4,C.white);
-    px(x+0,y+6,1,3,C.white); px(x+7,y+6,1,3,C.white);
-    px(x+3,y+7,2,1,C.gold);
-  }else{
-    px(x+2,y,4,1,C.hairG); px(x+1,y+1,6,3,C.hairG);
-    px(x+2,y+3,4,3,C.skin); px(x+1,y+4,1,2,C.hairG); px(x+6,y+4,1,2,C.hairG);
-    px(x+3,y+4,1,1,C.ink); px(x+5,y+4,1,1,C.ink);
-    px(x+3,y+5,2,1,'#c98a6a');
-    px(x+1,y+6,6,4,'#3a3a48');
-    px(x+3,y+6,2,4,C.white);
-    px(x+3,y+7,2,1,'#7a3a3a');
-  }
+// 墙上的结婚合照（一幅横框，新娘红旗袍 + 新郎西装）
+var FRAME={x:44,y:34,w:56,h:48};
+function drawFrame(){
+  var f=FRAME;
+  px(f.x-1,f.y+f.h,f.w+2,2,'rgba(60,35,15,.20)');          // 墙面投影
+  px(f.x,f.y,f.w,f.h,C.frameD);
+  px(f.x+1,f.y+1,f.w-2,f.h-2,C.frame);
+  px(f.x+2,f.y+2,f.w-4,f.h-4,'#3a2b1c');
+  px(f.x+1,f.y-6,1,6,'#8a6a3a');                            // 挂绳
+  var gx=f.x+4, gy=f.y+4, gw=f.w-8, gh=f.h-8;
+  px(gx,gy,gw,gh,'#8a3a2a');                                // 照片背景
+  px(gx,gy,gw,Math.round(gh*0.46),'#9c4a33');
+  px(gx,gy+gh-7,gw,7,'#6d2a22');
+  var sy=gy+gh-3-28;
+  drawSprite(BRIDE,BRIDE_LEGS[0], gx+4, sy, 2, PAL);
+  drawSprite(GROOM,GROOM_LEGS[0], gx+gw-4-18, sy, 2, PAL_G);
+  px(gx+gw/2-1,gy+4,2,1,'#f0c9a0'); px(gx+gw/2-2,gy+5,4,1,'#f0c9a0');  // 小小的暖光
+  px(gx,gy,gw,1,'rgba(255,255,255,.20)');                   // 玻璃反光
 }
-function drawFrame(fx,fy,kind){
-  // 20 x 30
-  px(fx,fy,20,30,C.frameD);
-  px(fx+1,fy+1,18,28,C.frame);
-  px(fx+2,fy+2,16,26,'#3a2b1c');
-  px(fx+3,fy+3,14,24, kind==='bride'?'#5b4a6b':'#3d4a5b');
-  // 挂绳
-  px(fx+9,fy-6,1,6,'#8a6a3a');
-  // 墙面投影
-  px(fx+1,fy+30,18,2,'rgba(60,35,15,.18)');
-  portrait(fx+6,fy+8,kind);
-  // 高光
-  px(fx+3,fy+3,14,1,'rgba(255,255,255,.18)');
-}
-var FRAMES=[{x:40,y:42,kind:'bride'},{x:84,y:42,kind:'groom'}];
 
 function drawScene(){
   drawWall(); flowerString(); drawFloor(); drawCarpet();
   drawShelf(6,36); drawShelf(116,36);
-  drawFrame(FRAMES[0].x,FRAMES[0].y,'bride');
-  drawFrame(FRAMES[1].x,FRAMES[1].y,'groom');
+  drawFrame();
 }
 
 /* ───────── 像素小人 ───────── */
@@ -323,18 +335,18 @@ var BRIDE=[
   '.hsssssh.',
   '.hsesesh.',
   '.hsssssh.',
-  '..sssss..',
-  '..wwwww..',
-  '.wwwwwww.',
-  '.wwwgwww.',
-  '.wwwwwww.',
-  '..wwwww..'
+  '..rgrrr..',
+  '.srrrrrs.',
+  '.srrrrrs.',
+  '..rrrrr..',
+  '.rrgrrgr.',
+  '..rrrrr..'
 ];
 var BRIDE_LEGS=[
-  ['..wwwww..','..s...s..','..k...k..'],
-  ['..wwwww..','.ww...ss.','.k....k..'],
-  ['..wwwww..','..ss.ww..','..k...k..'],
-  ['..wwwww..','.ww.ss...','.k...k...']
+  ['..rrrrr..','..s...s..','..k...k..'],
+  ['..rrrrr..','.rr...ss.','.k....k..'],
+  ['..rrrrr..','..ss.rr..','..k...k..'],
+  ['..rrrrr..','.rr.ss...','.k...k...']
 ];
 var GROOM=[
   '..hhhhh..',
@@ -355,7 +367,7 @@ var GROOM_LEGS=[
   ['..kk.kk..','.kk...kk.','.kk...kk.'],
   ['...kkkk..','..kk.kk..','..kk.kk..']
 ];
-var PAL={'h':C.hairB,'s':C.skin,'e':C.ink,'w':C.white,'k':C.ink,'g':C.gold};
+var PAL={'h':C.hairB,'s':C.skin,'e':C.ink,'w':C.white,'k':C.ink,'g':C.gold,'r':'#b8322a'};
 var PAL_G={'h':C.hairG,'s':C.skin,'e':C.ink,'w':C.white,'k':'#3a3a48','g':'#7a3a3a'};
 
 function drawSprite(map,legs,x,y,scale,pal){
@@ -378,24 +390,30 @@ function drawSprite(map,legs,x,y,scale,pal){
 }
 
 /* ───────── 声音（WebAudio 合成，不下载音频文件） ───────── */
-var AC=null, master=null, musicTimer=null, soundOn=true;
+var AC=null, master=null, musicGain=null, musicTimer=null, soundOn=true, musicOsc=[];
 var NOTE={C3:130.81,D3:146.83,E3:164.81,F3:174.61,G3:196.00,A3:220.00,B3:246.94,
           C4:261.63,D4:293.66,E4:329.63,F4:349.23,G4:392.00,A4:440.00,B4:493.88,
           C5:523.25,D5:587.33,E5:659.25,F5:698.46,G5:783.99,A5:880.00};
 function audioInit(){
   if(AC) return;
   var A=window.AudioContext||window.webkitAudioContext; if(!A) return;
-  AC=new A(); master=AC.createGain(); master.gain.value=0.5; master.connect(AC.destination);
+  AC=new A();
+  master=AC.createGain(); master.gain.value=0.5; master.connect(AC.destination);
+  musicGain=AC.createGain(); musicGain.gain.value=1; musicGain.connect(master);
 }
-function tone(freq,at,dur,type,vol){
+function tone(freq,at,dur,type,vol,bus){
   if(!AC||!soundOn) return;
   var o=AC.createOscillator(), g=AC.createGain();
   o.type=type||'square'; o.frequency.value=freq;
   g.gain.setValueAtTime(0,at);
   g.gain.linearRampToValueAtTime(vol,at+0.01);
   g.gain.exponentialRampToValueAtTime(0.0008,at+dur);
-  o.connect(g); g.connect(master);
+  o.connect(g); g.connect(bus||master);
   o.start(at); o.stop(at+dur+0.02);
+  if(bus===musicGain){
+    musicOsc.push(o);
+    o.onended=function(){ var i=musicOsc.indexOf(o); if(i>=0) musicOsc.splice(i,1); };
+  }
 }
 var MEL=[
   ['E5','G5','A5','G5','E5','D5','C5',null],
@@ -412,17 +430,34 @@ function scheduleLoop(){
     var m=MEL[bi%4];
     for(var i=0;i<8;i++){
       var n=m[i]; if(!n)continue;
-      tone(NOTE[n], t0+i*spb, spb*1.6, 'square', 0.045);
-      tone(NOTE[n]/2, t0+i*spb, spb*1.4, 'triangle', 0.02);
+      tone(NOTE[n], t0+i*spb, spb*1.6, 'square', 0.045, musicGain);
+      tone(NOTE[n]/2, t0+i*spb, spb*1.4, 'triangle', 0.02, musicGain);
     }
     var bb=BASS[bi%4];
-    for(var j=0;j<2;j++) tone(NOTE[bb[j]], t0+j*4*spb, spb*3.6, 'triangle', 0.055);
+    for(var j=0;j<2;j++) tone(NOTE[bb[j]], t0+j*4*spb, spb*3.6, 'triangle', 0.055, musicGain);
   }
   for(var b=0;b<4;b++) bar(b);
   musicTimer=setTimeout(scheduleLoop, 4*8*spb*1000-200);
 }
-function musicStart(){ if(musicTimer) return; audioInit(); if(AC&&AC.state==='suspended')AC.resume(); scheduleLoop(); }
-function musicStop(){ if(musicTimer){clearTimeout(musicTimer);musicTimer=null;} }
+function musicStart(){
+  if(musicTimer) return;
+  audioInit(); if(!AC||!soundOn) return;
+  if(AC.state==='suspended'||AC.state==='interrupted') AC.resume();
+  musicGain.gain.cancelScheduledValues(AC.currentTime);
+  musicGain.gain.setValueAtTime(1,AC.currentTime);
+  scheduleLoop();
+}
+function musicStop(){
+  if(musicTimer){ clearTimeout(musicTimer); musicTimer=null; }
+  if(AC&&musicGain){                       // 已排进队列的音符也要立刻哑掉
+    var now=AC.currentTime;
+    musicGain.gain.cancelScheduledValues(now);
+    musicGain.gain.setValueAtTime(musicGain.gain.value,now);
+    musicGain.gain.linearRampToValueAtTime(0,now+0.08);
+  }
+  var kill=musicOsc.slice(); musicOsc.length=0;
+  setTimeout(function(){ kill.forEach(function(o){ try{o.stop(0);}catch(e){} }); },120);
+}
 function blip(){
   if(!AC) return; var t=AC.currentTime;
   tone(1180,t,0.035,'square',0.035);
@@ -435,8 +470,8 @@ var stage=document.getElementById('stage'),
     hint=document.getElementById('hint'), card=document.getElementById('card');
 
 var LINES=[
-  {n:'牧场',t:'叮咚——\n有两位客人在门口脱鞋。'},
-  {n:'肖津津',t:'欢迎光临。这里是我们的牧场，\n2027 年 1 月 23 日，我们在这里结婚。'},
+  {n:'家',t:'叮咚——\n有两位客人在门口脱鞋。'},
+  {n:'肖津津',t:'欢迎光临，这里是我们的家，\n2027年1月23日我们要结婚啦。'},
   {n:'林靖渊',t:'珠海望海楼酒店 · 海悦轩。\n把这一天，留一个位置给你。'}
 ];
 
@@ -524,33 +559,31 @@ soundBtn.addEventListener('click', function(e){
   e.stopPropagation();
   soundOn=!soundOn;
   soundBtn.classList.toggle('off', !soundOn);
+  soundBtn.textContent = soundOn ? '♪' : '♪';
   if(soundOn){ audioInit(); musicStart(); } else { musicStop(); }
 });
 
-/* 相框点击 → 原图 */
+/* 相框点击 → 合照原图 */
 var box=document.getElementById('box'), boxIn=document.getElementById('boxIn'), boxCap=document.getElementById('boxCap');
-function openPhoto(kind){
+function openPhoto(){
   boxIn.innerHTML='';
-  var cap = kind==='bride' ? '肖津津' : '林靖渊';
-  var src = kind==='bride' ? 'photo1.jpg' : 'photo2.jpg';
-  var img=document.createElement('img'); img.alt=cap; img.src=src;
+  var img=document.createElement('img');
+  img.alt='我们的合照'; img.src='photo.jpg';
+  img.onload=function(){ boxCap.textContent='我们的合照'; };
   img.onerror=function(){
     img.remove();
-    var c=document.createElement('canvas'); c.width=120; c.height=150;
-    var g=c.getContext('2d'); g.imageSmoothingEnabled=false;
-    var old=ctx; // 借用画布绘制
+    var f=FRAME;
     var tmp=document.createElement('canvas'); tmp.width=W; tmp.height=H;
     var tctx=tmp.getContext('2d'); tctx.imageSmoothingEnabled=false;
-    var save=ctx; ctx=tctx;
-    drawScene();
-    g.drawImage(tmp, kind==='bride'?30:74, 34, 32, 42, 0, 0, 120, 158);
-    ctx=save;
+    var save=ctx; ctx=tctx; drawScene(); ctx=save;
+    var c=document.createElement('canvas'); c.width=200; c.height=170;
+    var g=c.getContext('2d'); g.imageSmoothingEnabled=false;
+    g.drawImage(tmp, f.x+2, f.y+2, f.w-4, f.h-4, 0, 0, 200, 170);
     boxIn.appendChild(c);
-    boxCap.textContent=cap+' · 原图待替换';
+    boxCap.textContent='我们的合照 · 原图待替换';
   };
-  img.onload=function(){ boxCap.textContent=cap; };
   boxIn.appendChild(img);
-  boxCap.textContent=cap;
+  boxCap.textContent='我们的合照';
   box.classList.add('show');
 }
 box.addEventListener('click', function(){ box.classList.remove('show'); });
@@ -558,9 +591,8 @@ box.addEventListener('click', function(){ box.classList.remove('show'); });
 cv.addEventListener('click', function(e){
   var r=cv.getBoundingClientRect();
   var x=(e.clientX-r.left)/r.width*W, y=(e.clientY-r.top)/r.height*H;
-  FRAMES.forEach(function(f){
-    if(x>=f.x-2&&x<=f.x+22&&y>=f.y-8&&y<=f.y+32) openPhoto(f.kind);
-  });
+  var f=FRAME;
+  if(x>=f.x-3&&x<=f.x+f.w+3&&y>=f.y-8&&y<=f.y+f.h+3) openPhoto();
 });
 
 /* ───────── 报名 ───────── */
@@ -618,14 +650,19 @@ btnSubmit.addEventListener('click', function(e){
     queueAdd(rec); done(name);
   }
 });
+var okMask=document.getElementById('okMask'), okBox=document.getElementById('ok'),
+    okWho=document.getElementById('okWho');
 function done(name){
   closeSheet();
-  jumpT=600;
-  LINES.length=0;
-  LINES.push({n:'牧场',t:'收到啦。\n'+name+'，那天见。'});
-  mode='talk'; showLine(0); card.classList.remove('show');
+  dlg.classList.remove('show'); card.classList.remove('show');
+  mode='main'; jumpT=600;
+  okWho.textContent = name + '，那天给你留个位置。';
+  okMask.classList.add('show'); okBox.classList.add('show');
   saveLocal(name,'');
 }
+function closeOk(){ okMask.classList.remove('show'); okBox.classList.remove('show'); }
+document.getElementById('btnOk').addEventListener('click', function(e){ e.stopPropagation(); closeOk(); });
+okMask.addEventListener('click', closeOk);
 flushQueue();
 function saveLocal(name,rel){
   try{ localStorage.setItem('rsvp_done', JSON.stringify({name:name,rel:rel,at:Date.now()})); }catch(e){}
@@ -652,12 +689,10 @@ function saveLocal(name,rel){
   }
 })();
 
-/* 已报名就提前告知 */
+/* 已报名就提前告知（这块以前用 var done 覆盖了提交回调，删掉） */
 try{
-  var done=JSON.parse(localStorage.getItem('rsvp_done')||'null');
-  if(done&&done.name) setTimeout(function(){
-    if(mode==='main'){ }
-  },100);
+  var lastDone=JSON.parse(localStorage.getItem('rsvp_done')||'null');
+  if(lastDone&&lastDone.name) window.__rsvpDone=lastDone;
 }catch(e){}
 </script>
 </body>
