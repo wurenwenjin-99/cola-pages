@@ -102,6 +102,17 @@ body{display:flex;align-items:center;justify-content:center}
   background:#fffdf4;border:2px solid #b99a68;outline:none;
 }
 .field input:focus{border-color:var(--rust)}
+.field .seg{display:flex;gap:10px}
+.field .seg button{
+  flex:1;padding:10px 0;font-size:15px;letter-spacing:3px;font-family:var(--font);
+  color:#8a6a45;background:#fffdf4;border:2px solid #b99a68;cursor:pointer;
+  box-shadow:inset 0 -3px 0 rgba(0,0,0,.07);
+}
+.field .seg button.on{
+  color:var(--paper);background:var(--rust);border-color:var(--edge2);
+  box-shadow:inset 0 -3px 0 rgba(0,0,0,.26);
+}
+.field .seg button:active{transform:translateY(1px)}
 #err{font-size:12px;color:var(--rust);height:16px;margin:-4px 0 6px}
 #btnSubmit{
   width:100%;padding:13px;font-size:16px;letter-spacing:4px;font-family:var(--font);
@@ -187,8 +198,15 @@ body{display:flex;align-items:center;justify-content:center}
       <input id="fName" maxlength="20" placeholder="请填写姓名" autocomplete="name">
     </div>
     <div class="field">
-      <label>你和我们的关系</label>
-      <input id="fRel" maxlength="20" placeholder="例如：大学同学 / 表姐 / 同事" autocomplete="off">
+      <label>是否有家属</label>
+      <div class="seg" id="fFamSeg">
+        <button type="button" data-v="yes">是</button>
+        <button type="button" data-v="no" class="on">否</button>
+      </div>
+    </div>
+    <div class="field" id="famWrap" style="display:none">
+      <label>家属和你的关系</label>
+      <input id="fFam" maxlength="20" placeholder="例如：先生 / 女儿 / 妈妈" autocomplete="off">
     </div>
     <div id="err"></div>
     <button id="btnSubmit">提 交</button>
@@ -632,8 +650,31 @@ cv.addEventListener('click', function(e){
 
 /* ───────── 报名 ───────── */
 var mask=document.getElementById('mask'), sheet=document.getElementById('sheet'),
-    fName=document.getElementById('fName'), fRel=document.getElementById('fRel'),
+    fName=document.getElementById('fName'),
+    fFamSeg=document.getElementById('fFamSeg'), famWrap=document.getElementById('famWrap'),
+    fFam=document.getElementById('fFam'), famChoice='no',
     err=document.getElementById('err'), btnSubmit=document.getElementById('btnSubmit');
+
+/* 是否有家属：是 → 展开「家属关系」，否 → 收起并清空 */
+fFamSeg.addEventListener('click', function(e){
+  var b=e.target;
+  while(b && b!==fFamSeg && b.tagName!=='BUTTON') b=b.parentNode;
+  if(!b || b===fFamSeg) return;
+  e.stopPropagation();
+  famChoice=b.getAttribute('data-v')==='yes'?'yes':'no';
+  var kids=fFamSeg.getElementsByTagName('button');
+  for(var i=0;i<kids.length;i++){
+    if(kids[i].getAttribute('data-v')===famChoice) kids[i].className='on';
+    else kids[i].className='';
+  }
+  if(famChoice==='yes'){
+    famWrap.style.display='block';
+    setTimeout(function(){ try{fFam.focus();}catch(e){} }, 90);
+  }else{
+    famWrap.style.display='none';
+    fFam.value='';
+  }
+});
 
 document.getElementById('btnJoin').addEventListener('click', function(e){
   e.stopPropagation(); openSheet();
@@ -656,7 +697,7 @@ function rsvpKey(){
 function postRsvp(o){
   return fetch(API_BASE+'/'+rsvpKey(),{
     method:'POST', headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({name:o.name,relation:o.relation||'',at:new Date().toISOString()})
+    body:JSON.stringify({name:o.name,relation:o.relation||'',fam:o.fam||'',at:new Date().toISOString()})
   }).then(function(r){ if(!r.ok) throw new Error('http '+r.status); return true; });
 }
 function flushQueue(){
@@ -664,7 +705,7 @@ function flushQueue(){
   var q=queueRead(); if(!q.length) return;
   q.forEach(function(rec){
     if(rec.sent) return;
-    postRsvp({name:rec.name,relation:rec.relation})
+    postRsvp({name:rec.name,relation:rec.relation,fam:rec.fam})
       .then(function(){ rec.sent=true; queueWrite(q); })
       .catch(function(){});
   });
@@ -672,22 +713,23 @@ function flushQueue(){
 
 btnSubmit.addEventListener('click', function(e){
   e.stopPropagation();
-  var name=fName.value.trim(), rel=fRel.value.trim();
+  var name=fName.value.trim(),
+      famText = famChoice==='yes' ? fFam.value.trim() : '';
   if(!name){ err.textContent='请先填写你的姓名'; fName.focus(); return; }
-  var rec={name:name,relation:rel,at:new Date().toISOString(),sent:false};
+  var rec={name:name,relation:'',fam:(famChoice==='yes'?'是'+(famText?' · '+famText:''):'否'),at:new Date().toISOString(),sent:false};
   if(API_BASE){
     btnSubmit.disabled=true; btnSubmit.textContent='提交中…';
-    postRsvp({name:name,relation:rel})
+    postRsvp({name:name,relation:rec.fam,fam:rec.fam})
       .then(function(){
         btnSubmit.disabled=false; btnSubmit.textContent='提 交';
-        rec.sent=true; queueAdd(rec); done(name, rel);
+        rec.sent=true; queueAdd(rec); done(name, famText);
       })
       .catch(function(){
         btnSubmit.disabled=false; btnSubmit.textContent='提 交';
-        queueAdd(rec); done(name, rel);
+        queueAdd(rec); done(name, famText);
       });
   }else{
-    queueAdd(rec); done(name, rel);
+    queueAdd(rec); done(name, famText);
   }
 });
 var okMask=document.getElementById('okMask'), okBox=document.getElementById('ok'),
@@ -706,7 +748,7 @@ function ensurePhoto(){
   });
 }
 ensurePhoto();
-function makeCard(name, rel){
+function makeCard(name, fam){
   var CW=1080, CH=1350;
   var c=document.createElement('canvas'); c.width=CW; c.height=CH;
   var g=c.getContext('2d');
@@ -737,9 +779,9 @@ function makeCard(name, rel){
   g.fillStyle='#3A2718'; g.font='600 78px "PingFang SC","Hiragino Sans GB",sans-serif';
   g.fillText(name.slice(0,10), CW/2, 830);
 
-  if(rel){
-    g.fillStyle='#8A6A45'; g.font='400 38px "PingFang SC","Hiragino Sans GB",sans-serif';
-    g.fillText(rel.slice(0,14), CW/2, 892);
+  if(fam){
+    g.fillStyle='#8A6A45'; g.font='400 36px "PingFang SC","Hiragino Sans GB",sans-serif';
+    g.fillText('家属 · '+fam.slice(0,16), CW/2, 892);
   }
 
   // 虚线
@@ -747,23 +789,23 @@ function makeCard(name, rel){
   g.beginPath(); g.moveTo(180,946); g.lineTo(CW-180,946); g.stroke(); g.setLineDash([]);
 
   g.fillStyle='#3A2718'; g.font='500 40px "PingFang SC","Hiragino Sans GB",sans-serif';
-  g.fillText('珠海望海楼酒店', CW/2, 1020);
+  g.fillText('珠海望海楼酒店', CW/2, 990);
   g.fillStyle='#6B4A2A'; g.font='400 34px "PingFang SC","Hiragino Sans GB",sans-serif';
-  g.fillText('海悦轩 · 全日餐厅', CW/2, 1072);
+  g.fillText('海悦轩 · 全日餐厅', CW/2, 1040);
 
   // 像素小两口
   try{
     var save=ctx; ctx=g; ctx.imageSmoothingEnabled=false;
-    drawSprite(BRIDE,BRIDE_LEGS[0], CW/2-64, 1140, 6, PAL);
-    drawSprite(GROOM,GROOM_LEGS[0], CW/2+10, 1140, 6, PAL_G);
+    drawSprite(BRIDE,BRIDE_LEGS[0], CW/2-64, 1092, 6, PAL);
+    drawSprite(GROOM,GROOM_LEGS[0], CW/2+10, 1092, 6, PAL_G);
     ctx=save;
   }catch(e){}
-  g.fillStyle='#8A6A45'; g.font='400 28px "PingFang SC","Hiragino Sans GB",sans-serif';
-  g.fillText('肖津津   &   林靖渊', CW/2, 1310);
+  g.fillStyle='#8A6A45'; g.font='400 30px "PingFang SC","Hiragino Sans GB",sans-serif';
+  g.fillText('肖津津   &   林靖渊', CW/2, 1252);
 
   return c.toDataURL('image/png');
 }
-function done(name, rel){
+function done(name, fam){
   closeSheet();
   dlg.classList.remove('show'); card.classList.remove('show');
   mode='main'; jumpT=600;
@@ -773,7 +815,7 @@ function done(name, rel){
   okMask.classList.add('show'); okBox.classList.add('show');
   ensurePhoto().then(function(){
     try{
-      okCard.src=makeCard(name, rel||'');
+      okCard.src=makeCard(name, fam||'');
       okCard.style.display='block';
       okSave.style.display='block';
     }catch(e){
@@ -781,14 +823,14 @@ function done(name, rel){
       okSave.innerHTML='保存图片失败，直接<b>私信我们一句「我要来！」</b>也行。';
     }
   });
-  saveLocal(name, rel||'');
+  saveLocal(name, fam||'');
 }
 function closeOk(){ okMask.classList.remove('show'); okBox.classList.remove('show'); }
 document.getElementById('btnOk').addEventListener('click', function(e){ e.stopPropagation(); closeOk(); });
 okMask.addEventListener('click', closeOk);
 flushQueue();
-function saveLocal(name,rel){
-  try{ localStorage.setItem('rsvp_done', JSON.stringify({name:name,rel:rel,at:Date.now()})); }catch(e){}
+function saveLocal(name,fam){
+  try{ localStorage.setItem('rsvp_done', JSON.stringify({name:name,fam:fam,at:Date.now()})); }catch(e){}
 }
 
 /* 调试预览：#demo 直接看信息卡与表单，#walk 直接看入场 */
