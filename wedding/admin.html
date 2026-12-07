@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f8f0d8">
+<meta name="robots" content="noindex,nofollow">
+<title>报名名单 · 肖津津 &amp; 林靖渊</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2e8d2;color:#3a2718;
+  font:15px/1.6 "PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  padding:22px 18px 40px;max-width:680px;margin:0 auto}
+h1{font-size:18px;letter-spacing:2px;margin:0 0 2px}
+.sub{font-size:11px;color:#8a6a45;letter-spacing:1px;margin-bottom:20px}
+.card{background:#f8f0d8;border:3px solid #6b4a2a;
+  box-shadow:inset 0 0 0 3px #efe2c0,inset 0 0 0 5px #b99a68;padding:18px}
+label{display:block;font-size:12px;letter-spacing:2px;color:#8a6a45;margin-bottom:6px}
+input{width:100%;padding:12px;font-size:16px;border:2px solid #b99a68;background:#fffdf4;
+  font-family:inherit;outline:none}
+input:focus{border-color:#b8402c}
+button{margin-top:12px;width:100%;padding:13px;font-size:15px;letter-spacing:4px;font-family:inherit;
+  color:#f8f0d8;background:#b8402c;border:3px solid #3f2a17;cursor:pointer;
+  box-shadow:inset 0 -4px 0 rgba(0,0,0,.25)}
+button:active{transform:translateY(2px)}
+button.ghost{background:transparent;color:#6b4a2a;border:2px solid #b99a68;box-shadow:none;letter-spacing:2px;font-size:13px}
+.msg{font-size:13px;color:#b8402c;min-height:18px;margin-top:8px}
+.stat{display:flex;justify-content:space-between;align-items:center;margin:18px 0 10px}
+.stat b{font-size:26px;letter-spacing:1px}
+.stat span{font-size:12px;color:#8a6a45;letter-spacing:1px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:9px 8px;text-align:left;font-size:13.5px;border-bottom:1px dashed #cbb389}
+th{font-size:11px;letter-spacing:1px;color:#8a6a45;font-weight:400;background:transparent}
+td.idx{color:#a98a5f;width:34px}
+td.time{font-size:11.5px;color:#8a6a45;white-space:nowrap}
+.empty{text-align:center;color:#a98a5f;font-size:13px;padding:26px 0}
+.hide{display:none}
+.row-btns{display:flex;gap:8px}
+.row-btns button{margin-top:0}
+</style>
+</head>
+<body>
+<h1>报名名单</h1>
+<div class="sub">肖津津 &amp; 林靖渊 · 2027.1.23</div>
+
+<div id="gate" class="card">
+  <label>口令</label>
+  <input id="pass" type="password" inputmode="numeric" placeholder="请输入口令" autocomplete="current-password">
+  <button id="btnLogin">进 入</button>
+  <div class="msg" id="msg"></div>
+</div>
+
+<div id="main" class="hide">
+  <div class="stat">
+    <div><b id="total">0</b> <span>人已报名</span></div>
+    <div class="row-btns">
+      <button class="ghost" id="btnRefresh" style="width:auto;padding:9px 14px">刷新</button>
+      <button class="ghost" id="btnCsv" style="width:auto;padding:9px 14px">导出 CSV</button>
+    </div>
+  </div>
+  <div class="card" style="padding:8px 4px">
+    <table>
+      <thead><tr><th></th><th>姓名</th><th>关系</th><th>报名时间</th><th></th></tr></thead>
+      <tbody id="rows"><tr><td colspan="5" class="empty">还没有人报名</td></tr></tbody>
+    </table>
+  </div>
+  <button class="ghost" id="btnLogout" style="margin-top:16px">退出</button>
+</div>
+
+<script>
+var TOKEN_KEY='wedding_admin_token';
+function $(id){return document.getElementById(id)}
+function fmt(iso){
+  var d=new Date(iso); if(isNaN(d)) return iso;
+  var t=new Date(d.getTime()+8*3600*1000).toISOString();
+  return t.slice(5,10).replace('-','/')+' '+t.slice(11,16);
+}
+function load(){
+  var t=localStorage.getItem(TOKEN_KEY); if(!t) return;
+  fetch('api/list',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:t})})
+    .then(function(r){return r.json()})
+    .then(function(d){
+      if(!d.ok){ showGate(d.error||'需要口令'); return; }
+      showMain(d.rows||[]);
+    })
+    .catch(function(){ showGate('网络不稳，重试一下'); });
+}
+function showGate(msgTxt){
+  $('gate').classList.remove('hide'); $('main').classList.add('hide');
+  if(msgTxt) $('msg').textContent=msgTxt;
+}
+function showMain(rows){
+  $('gate').classList.add('hide'); $('main').classList.remove('hide');
+  $('total').textContent=rows.length;
+  var tb=$('rows');
+  if(!rows.length){ tb.innerHTML='<tr><td colspan="5" class="empty">还没有人报名</td></tr>'; return; }
+  tb.innerHTML=rows.map(function(r,i){
+    return '<tr><td class="idx">'+(rows.length-i)+'</td><td>'+esc(r.name)+'</td><td>'+
+      (r.relation?esc(r.relation):'<span style="color:#bba17a">—</span>')+
+      '</td><td class="time">'+fmt(r.created_at)+'</td>'+
+      '<td><button class="ghost" style="width:auto;padding:5px 9px;font-size:11px;margin:0;box-shadow:none" onclick="del('+r.id+')">删</button></td></tr>';
+  }).join('');
+}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+
+$('btnLogin').onclick=function(){
+  var p=$('pass').value.trim();
+  if(!p){ $('msg').textContent='请输入口令'; return; }
+  $('msg').textContent='';
+  fetch('api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pass:p})})
+    .then(function(r){return r.json()})
+    .then(function(d){
+      if(!d.ok){ $('msg').textContent=d.error||'口令不对'; return; }
+      localStorage.setItem(TOKEN_KEY,d.token); $('pass').value=''; load();
+    })
+    .catch(function(){ $('msg').textContent='网络不稳，再试一次'; });
+};
+$('pass').addEventListener('keydown',function(e){ if(e.key==='Enter') $('btnLogin').click(); });
+window.del=function(id){
+  if(!confirm('确定删除这一条？')) return;
+  var t=localStorage.getItem(TOKEN_KEY)||'';
+  fetch('api/del',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:t,id:id})})
+    .then(function(r){return r.json()}).then(function(d){ if(d.ok) load(); else alert(d.error||'删除失败'); });
+};
+$('btnRefresh').onclick=load;
+$('btnCsv').onclick=function(){
+  var t=localStorage.getItem(TOKEN_KEY)||'';
+  var a=document.createElement('a');
+  a.href='api/export?token='+encodeURIComponent(t); a.download='wedding-rsvp.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+};
+$('btnLogout').onclick=function(){ localStorage.removeItem(TOKEN_KEY); showGate(''); };
+load();
+</script>
+</body>
+</html>

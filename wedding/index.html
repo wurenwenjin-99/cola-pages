@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1a1008">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>肖津津 &amp; 林靖渊 · 我们的婚礼</title>
+<style>
+:root{
+  --paper:#f8f0d8; --paper2:#efe2c0; --edge:#6b4a2a; --edge2:#3f2a17;
+  --ink:#3a2718; --gold:#c9a227; --rust:#b8402c;
+  --font: "PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:#120b06;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center}
+#stage{
+  position:relative;overflow:hidden;
+  width:min(100vw, calc(100dvh*9/16));
+  height:min(100dvh, calc(100vw*16/9));
+  background:#120b06;
+}
+#cv{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
+.px{position:absolute;font-family:var(--font)}
+.hidden{opacity:0;pointer-events:none}
+.fade{transition:opacity .35s ease}
+
+/* 面板：像素硬边+内外描边 */
+.panel{
+  background:var(--paper);
+  border:3px solid var(--edge);
+  box-shadow:inset 0 0 0 3px var(--paper2), inset 0 0 0 5px #b99a68, 0 4px 0 rgba(0,0,0,.35);
+  color:var(--ink);
+}
+
+/* 对话框 */
+#dlg{left:4%;right:4%;bottom:5%;padding:12px 14px 16px;border-radius:0;opacity:0;pointer-events:none;transition:opacity .25s}
+#dlg.show{opacity:1;pointer-events:auto}
+#dlgName{
+  position:absolute;left:10px;top:-15px;padding:2px 8px;font-size:12px;letter-spacing:1px;
+  background:var(--edge);color:var(--paper);
+}
+#dlgText{font-size:15px;line-height:1.75;min-height:3.5em;letter-spacing:.5px;white-space:pre-wrap}
+#dlgNext{
+  position:absolute;right:12px;bottom:6px;font-size:11px;color:var(--rust);
+  animation:bounce .9s steps(2,end) infinite;
+}
+@keyframes bounce{0%,60%{transform:translateY(0)}61%,100%{transform:translateY(3px)}}
+
+/* 信息卡 */
+#card{left:5%;right:5%;bottom:3.5%;padding:13px 14px 12px;opacity:0;pointer-events:none;transition:opacity .4s}
+#card.show{opacity:1;pointer-events:auto}
+.row{display:flex;align-items:baseline;gap:8px;font-size:16px;letter-spacing:1px}
+.row .role{font-size:11px;color:#8a6a45;letter-spacing:2px}
+.row b{font-weight:600}
+.row.right{justify-content:flex-end}
+.divider{height:2px;background:repeating-linear-gradient(90deg,#b99a68 0 4px,transparent 4px 8px);margin:8px 0}
+.date{font-size:21px;letter-spacing:3px;text-align:center;color:var(--rust)}
+.addr{font-size:12px;line-height:1.6;text-align:center;color:#6b4a2a;margin-top:4px}
+#btnJoin{
+  display:block;width:100%;margin-top:11px;padding:12px 0;font-size:16px;letter-spacing:4px;
+  font-family:var(--font);color:var(--paper);background:var(--rust);
+  border:3px solid var(--edge2);box-shadow:inset 0 -4px 0 rgba(0,0,0,.28), inset 0 2px 0 rgba(255,255,255,.22);
+  cursor:pointer;
+}
+#btnJoin:active{transform:translateY(2px);box-shadow:inset 0 -2px 0 rgba(0,0,0,.28)}
+
+/* 开始提示 */
+#hint{
+  left:0;right:0;bottom:16%;text-align:center;font-size:14px;letter-spacing:3px;
+  color:#fff3d6;text-shadow:0 2px 0 #3f2a17;animation:blink 1.6s steps(1) infinite;
+}
+@keyframes blink{0%,70%{opacity:1}71%,100%{opacity:.45}}
+
+/* 声音 */
+#sound{
+  position:absolute;right:3%;top:3%;width:34px;height:34px;padding:0;
+  background:rgba(255,240,210,.82);border:2px solid var(--edge);color:var(--edge2);
+  font-size:15px;line-height:1;cursor:pointer;font-family:var(--font);
+}
+#sound.off::after{content:"";position:absolute;left:2px;right:2px;top:50%;height:2px;background:var(--rust);transform:rotate(-40deg)}
+
+/* 报名表单 */
+#mask{position:absolute;inset:0;background:rgba(18,11,6,.62);opacity:0;pointer-events:none;transition:.25s;z-index:20}
+#mask.show{opacity:1;pointer-events:auto}
+#sheet{
+  left:0;right:0;bottom:0;padding:18px 18px calc(20px + env(safe-area-inset-bottom));
+  z-index:21;transform:translateY(102%);transition:transform .3s cubic-bezier(.2,.8,.2,1);
+}
+#sheet.show{transform:none}
+#sheet h3{margin:0 0 4px;font-size:15px;letter-spacing:3px;color:var(--rust)}
+#sheet p.tip{margin:0 0 14px;font-size:11px;color:#8a6a45}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12px;letter-spacing:2px;color:#8a6a45;margin-bottom:5px}
+.field input{
+  width:100%;padding:11px 10px;font-size:15px;font-family:var(--font);color:var(--ink);
+  background:#fffdf4;border:2px solid #b99a68;outline:none;
+}
+.field input:focus{border-color:var(--rust)}
+#err{font-size:12px;color:var(--rust);height:16px;margin:-4px 0 6px}
+#btnSubmit{
+  width:100%;padding:13px;font-size:16px;letter-spacing:4px;font-family:var(--font);
+  color:var(--paper);background:var(--rust);border:3px solid var(--edge2);cursor:pointer;
+  box-shadow:inset 0 -4px 0 rgba(0,0,0,.28);
+}
+#btnSubmit:disabled{opacity:.55}
+#btnCancel{
+  width:100%;margin-top:8px;padding:9px;font-size:13px;font-family:var(--font);letter-spacing:2px;
+  background:transparent;border:none;color:#8a6a45;cursor:pointer;
+}
+
+/* 照片灯箱 */
+#box{
+  position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;
+  background:rgba(12,7,3,.82);opacity:0;pointer-events:none;transition:.25s;padding:24px;
+}
+#box.show{opacity:1;pointer-events:auto}
+#boxIn{
+  position:relative;background:#2a1a0e;padding:8px;
+  border:3px solid #d9b64a;box-shadow:0 0 0 2px #8a6a1e, 0 10px 30px rgba(0,0,0,.6);
+  max-width:100%;
+}
+#boxIn img,#boxIn canvas{display:block;max-width:100%;height:auto;image-rendering:pixelated}
+#boxCap{margin-top:7px;text-align:center;font-size:11px;letter-spacing:1px;color:#e8d3a0}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv" width="144" height="256"></canvas>
+
+  <button id="sound" class="px" aria-label="音乐">♪</button>
+
+  <div id="hint" class="px">轻触开始</div>
+
+  <div id="dlg" class="px panel">
+    <div id="dlgName">牧场</div>
+    <div id="dlgText"></div>
+    <div id="dlgNext">▼</div>
+  </div>
+
+  <div id="card" class="px panel">
+    <div class="row"><span class="role">新 娘</span><b>肖津津</b></div>
+    <div class="row right"><b>林靖渊</b><span class="role">新 郎</span></div>
+    <div class="divider"></div>
+    <div class="date">2027.1.23</div>
+    <div class="addr">珠海望海楼酒店 · 海悦轩 · 全日餐厅</div>
+    <button id="btnJoin">是否参加</button>
+  </div>
+
+  <div id="mask" class="px"></div>
+  <div id="sheet" class="px panel">
+    <h3>告诉我们一声</h3>
+    <p class="tip">留个名字就好，方便我们安排座位</p>
+    <div class="field">
+      <label>你的姓名</label>
+      <input id="fName" maxlength="20" placeholder="请填写姓名" autocomplete="name">
+    </div>
+    <div class="field">
+      <label>你和我们的关系</label>
+      <input id="fRel" maxlength="20" placeholder="例如：大学同学 / 表姐 / 同事" autocomplete="off">
+    </div>
+    <div id="err"></div>
+    <button id="btnSubmit">提 交</button>
+    <button id="btnCancel">先不填</button>
+  </div>
+
+  <div id="box" class="px">
+    <div>
+      <div id="boxIn"></div>
+      <div id="boxCap"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ───────── 像素字体：不阻塞首屏，加载好再换 ───────── */
+(function(){
+  try{
+    if(!window.FontFace) return;
+    var f=new FontFace('PX',"url('api/font')");
+    f.load().then(function(){document.fonts.add(f);document.documentElement.style.setProperty('--font','PX, "PingFang SC", sans-serif');}).catch(function(){});
+  }catch(e){}
+})();
+
+/* ───────── 基础 ───────── */
+var cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+var W=144, H=256;
+ctx.imageSmoothingEnabled=false;
+
+var C={
+  wall:'#d7c08a', wallL:'#c8af76', wallD:'#b89a62', beam:'#6f4a28',
+  wood:'#b57b48', woodD:'#9a6538', woodL:'#a96f42',
+  carpet:'#c1442f', carpetD:'#94301f', carpetL:'#d9694a', carpetE:'#7d2515',
+  shelf:'#7c4a2a', shelfD:'#5a3317', shelfL:'#96603a',
+  frame:'#8a5a30', frameD:'#5d3a1a', glass:'#3b3226',
+  skin:'#f0c9a0', skinD:'#d8a97e', hairB:'#6b4226', hairG:'#3a2a1e',
+  white:'#f7f2e6', gold:'#d9b64a', rust:'#b8402c', ink:'#2c1e12', shoe:'#241a12'
+};
+function px(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x|0,y|0,w|0,h|0);}
+
+/* ───────── 场景 ───────── */
+function drawWall(){
+  px(0,0,W,132,C.wall);
+  // 砖缝
+  for(var y=6;y<132;y+=10){
+    px(0,y,W,1,C.wallD);
+    var off=((y/10)|0)%2?0:8;
+    for(var x=off;x<W;x+=16) px(x,y,1,10,C.wallD);
+  }
+  // 天花板横梁
+  px(0,0,W,6,C.beam); px(0,6,W,2,'#8a5f34');
+  // 踢脚线
+  px(0,126,W,6,'#9c7a4e'); px(0,126,W,1,'#b89a62');
+}
+function drawFloor(){
+  px(0,132,W,H-132,C.wood);
+  for(var y=138;y<H;y+=13){
+    px(0,y,W,1,C.woodD);
+    var off=((y/13)|0)%2?6:0;
+    for(var x=off;x<W;x+=24) px(x,y,1,13,C.woodL);
+  }
+  px(0,132,W,2,C.woodD);
+}
+function drawCarpet(){
+  var x=26,y=142,w=92,h=70;
+  // 投影
+  px(x-1,y+h,w+2,3,'rgba(60,35,15,.22)');
+  px(x+h*0,y+2,1,h,'rgba(60,35,15,.15)');
+  px(x,y,w,h,C.carpetD);
+  px(x+2,y+2,w-4,h-4,C.carpet);
+  px(x+2,y+2,w-4,1,C.carpetL);
+  // 内框与花纹
+  px(x+6,y+6,w-12,1,C.carpetE); px(x+6,y+h-7,w-12,1,C.carpetE);
+  px(x+6,y+6,1,h-12,C.carpetE); px(x+w-7,y+6,1,h-12,C.carpetE);
+  for(var i=0;i<8;i++){
+    var cx=x+14+i*10, cy=y+34;
+    px(cx,cy,2,2,C.carpetL); px(cx-1,cy+1,4,1,C.carpetL); px(cx,cy-1,2,4,C.carpetL);
+  }
+}
+function drawShelf(x,y){
+  var w=22,h=88;
+  px(x+2,y+h,w-2,3,'rgba(60,35,15,.20)');
+  px(x,y,w,h,C.shelfD);
+  px(x+1,y+1,w-2,h-2,C.shelf);
+  px(x+1,y+1,w-2,1,C.shelfL);
+  var rows=[y+3,y+31,y+59];
+  for(var i=0;i<3;i++){
+    var by=rows[i], bh=24;
+    px(x+2,by,w-4,bh,'#4a2a12');
+    // 书
+    var seed=x*7+i*13, bx=x+3;
+    while(bx<x+w-3){
+      var bw=1+(seed%3), bh2=10+((seed*7)%12);
+      var cols=[C.rust,'#4a6b8a','#7d8f4a','#a8752c',C.white,'#8a4a6b'];
+      px(bx,by+bh-bh2,bw,bh2,cols[seed%cols.length]);
+      px(bx,by+bh-bh2,bw,1,'rgba(255,255,255,.25)');
+      bx+=bw+1; seed=(seed*5+3)%97;
+    }
+    px(x+1,by+bh,w-2,2,C.shelfD);
+  }
+  px(x,y,w-1,2,C.shelfL);
+}
+function flowerString(){
+  // 墙上的一条花环
+  for(var x=16;x<W-16;x+=6){
+    var t=(x-16)/(W-32);
+    var y=16+Math.round(Math.sin(t*Math.PI)*7);
+    px(x,y,1,1,'#8a6a3a');
+    var c=[C.white,'#f0c2c8',C.gold][ (x/6|0)%3 ];
+    px(x-1,y+1,3,2,c);
+    if((x/6|0)%2===0) px(x-1,y+1,1,1,'#d98f9a');
+  }
+}
+function portrait(cx,cy,kind){
+  // 相框内的小像素肖像 8x10 区域
+  var x=cx, y=cy;
+  if(kind==='bride'){
+    px(x+2,y,4,1,C.hairB); px(x+1,y+1,6,3,C.hairB);
+    px(x+2,y+3,4,3,C.skin); px(x+1,y+4,1,2,C.hairB); px(x+6,y+4,1,2,C.hairB);
+    px(x+3,y+4,1,1,C.ink); px(x+5,y+4,1,1,C.ink);
+    px(x+3,y+5,2,1,'#e39aa0');
+    px(x+1,y+6,6,4,C.white);
+    px(x+0,y+6,1,3,C.white); px(x+7,y+6,1,3,C.white);
+    px(x+3,y+7,2,1,C.gold);
+  }else{
+    px(x+2,y,4,1,C.hairG); px(x+1,y+1,6,3,C.hairG);
+    px(x+2,y+3,4,3,C.skin); px(x+1,y+4,1,2,C.hairG); px(x+6,y+4,1,2,C.hairG);
+    px(x+3,y+4,1,1,C.ink); px(x+5,y+4,1,1,C.ink);
+    px(x+3,y+5,2,1,'#c98a6a');
+    px(x+1,y+6,6,4,'#3a3a48');
+    px(x+3,y+6,2,4,C.white);
+    px(x+3,y+7,2,1,'#7a3a3a');
+  }
+}
+function drawFrame(fx,fy,kind){
+  // 20 x 30
+  px(fx,fy,20,30,C.frameD);
+  px(fx+1,fy+1,18,28,C.frame);
+  px(fx+2,fy+2,16,26,'#3a2b1c');
+  px(fx+3,fy+3,14,24, kind==='bride'?'#5b4a6b':'#3d4a5b');
+  // 挂绳
+  px(fx+9,fy-6,1,6,'#8a6a3a');
+  // 墙面投影
+  px(fx+1,fy+30,18,2,'rgba(60,35,15,.18)');
+  portrait(fx+6,fy+8,kind);
+  // 高光
+  px(fx+3,fy+3,14,1,'rgba(255,255,255,.18)');
+}
+var FRAMES=[{x:40,y:42,kind:'bride'},{x:84,y:42,kind:'groom'}];
+
+function drawScene(){
+  drawWall(); flowerString(); drawFloor(); drawCarpet();
+  drawShelf(6,36); drawShelf(116,36);
+  drawFrame(FRAMES[0].x,FRAMES[0].y,'bride');
+  drawFrame(FRAMES[1].x,FRAMES[1].y,'groom');
+}
+
+/* ───────── 像素小人 ───────── */
+var BRIDE=[
+  '..hhhhh..',
+  '.hhhhhhh.',
+  '.hsssssh.',
+  '.hsesesh.',
+  '.hsssssh.',
+  '..sssss..',
+  '..wwwww..',
+  '.wwwwwww.',
+  '.wwwgwww.',
+  '.wwwwwww.',
+  '..wwwww..'
+];
+var BRIDE_LEGS=[
+  ['..wwwww..','..s...s..','..k...k..'],
+  ['..wwwww..','.ww...ss.','.k....k..'],
+  ['..wwwww..','..ss.ww..','..k...k..'],
+  ['..wwwww..','.ww.ss...','.k...k...']
+];
+var GROOM=[
+  '..hhhhh..',
+  '.hhhhhhh.',
+  '.hsssssh.',
+  '.hsesesh.',
+  '.hsssssh.',
+  '..sssss..',
+  '..kkkkk..',
+  '.kkkkkkk.',
+  '.kkwwwkk.',
+  '.kkkwkkk.',
+  '..kkkkk..'
+];
+var GROOM_LEGS=[
+  ['..kk.kk..','..kk.kk..','..kk.kk..'],
+  ['..kkkk...','..kk.kk..','..kk.kk..'],
+  ['..kk.kk..','.kk...kk.','.kk...kk.'],
+  ['...kkkk..','..kk.kk..','..kk.kk..']
+];
+var PAL={'h':C.hairB,'s':C.skin,'e':C.ink,'w':C.white,'k':C.ink,'g':C.gold};
+var PAL_G={'h':C.hairG,'s':C.skin,'e':C.ink,'w':C.white,'k':'#3a3a48','g':'#7a3a3a'};
+
+function drawSprite(map,legs,x,y,scale,pal){
+  for(var r=0;r<map.length;r++){
+    var line=map[r];
+    for(var c=0;c<line.length;c++){
+      var ch=line[c]; if(ch==='.')continue;
+      var col=(ch==='s'?C.skin:(pal[ch]||C.ink));
+      px(x+c*scale, y+(r+0)*scale, scale, scale, col);
+    }
+  }
+  for(var l=0;l<legs.length;l++){
+    var lg=legs[l];
+    for(var c2=0;c2<lg.length;c2++){
+      var ch2=lg[c2]; if(ch2==='.')continue;
+      var col2=(ch2==='s'?C.skin:(pal[ch2]||C.ink));
+      px(x+c2*scale, y+(map.length+l)*scale, scale, scale, col2);
+    }
+  }
+}
+
+/* ───────── 声音（WebAudio 合成，不下载音频文件） ───────── */
+var AC=null, master=null, musicTimer=null, soundOn=true;
+var NOTE={C3:130.81,D3:146.83,E3:164.81,F3:174.61,G3:196.00,A3:220.00,B3:246.94,
+          C4:261.63,D4:293.66,E4:329.63,F4:349.23,G4:392.00,A4:440.00,B4:493.88,
+          C5:523.25,D5:587.33,E5:659.25,F5:698.46,G5:783.99,A5:880.00};
+function audioInit(){
+  if(AC) return;
+  var A=window.AudioContext||window.webkitAudioContext; if(!A) return;
+  AC=new A(); master=AC.createGain(); master.gain.value=0.5; master.connect(AC.destination);
+}
+function tone(freq,at,dur,type,vol){
+  if(!AC||!soundOn) return;
+  var o=AC.createOscillator(), g=AC.createGain();
+  o.type=type||'square'; o.frequency.value=freq;
+  g.gain.setValueAtTime(0,at);
+  g.gain.linearRampToValueAtTime(vol,at+0.01);
+  g.gain.exponentialRampToValueAtTime(0.0008,at+dur);
+  o.connect(g); g.connect(master);
+  o.start(at); o.stop(at+dur+0.02);
+}
+var MEL=[
+  ['E5','G5','A5','G5','E5','D5','C5',null],
+  ['D5','E5','G5','E5','D5','C5','A4',null],
+  ['C5','E5','G5','A5','G5','E5','G5',null],
+  ['A5','G5','E5','D5','C5',null,null,null]
+];
+var BASS=[['C3','G3'],['A3','E3'],['F3','C3'],['G3','C3']];
+function scheduleLoop(){
+  if(!AC) return;
+  var spb=0.26, now=AC.currentTime+0.15;
+  function bar(bi){
+    var t0=now+bi*8*spb;
+    var m=MEL[bi%4];
+    for(var i=0;i<8;i++){
+      var n=m[i]; if(!n)continue;
+      tone(NOTE[n], t0+i*spb, spb*1.6, 'square', 0.045);
+      tone(NOTE[n]/2, t0+i*spb, spb*1.4, 'triangle', 0.02);
+    }
+    var bb=BASS[bi%4];
+    for(var j=0;j<2;j++) tone(NOTE[bb[j]], t0+j*4*spb, spb*3.6, 'triangle', 0.055);
+  }
+  for(var b=0;b<4;b++) bar(b);
+  musicTimer=setTimeout(scheduleLoop, 4*8*spb*1000-200);
+}
+function musicStart(){ if(musicTimer) return; audioInit(); if(AC&&AC.state==='suspended')AC.resume(); scheduleLoop(); }
+function musicStop(){ if(musicTimer){clearTimeout(musicTimer);musicTimer=null;} }
+function blip(){
+  if(!AC) return; var t=AC.currentTime;
+  tone(1180,t,0.035,'square',0.035);
+}
+
+/* ───────── 台词与状态 ───────── */
+var stage=document.getElementById('stage'),
+    dlg=document.getElementById('dlg'), dlgName=document.getElementById('dlgName'),
+    dlgText=document.getElementById('dlgText'), dlgNext=document.getElementById('dlgNext'),
+    hint=document.getElementById('hint'), card=document.getElementById('card');
+
+var LINES=[
+  {n:'牧场',t:'叮咚——\n有两位客人在门口脱鞋。'},
+  {n:'肖津津',t:'欢迎光临。这里是我们的牧场，\n2027 年 1 月 23 日，我们在这里结婚。'},
+  {n:'林靖渊',t:'珠海望海楼酒店 · 海悦轩。\n把这一天，留一个位置给你。'}
+];
+
+var sprites={bride:{x:-24,y:0,leg:0,face:1},groom:{x:W,y:0,leg:0,face:-1}};
+var targetBride=44, targetGroom=W-44-18;
+var mode='idle'; // idle | walk | talk | main
+var tStart=0, walkDur=2600;
+var jumpY=0, jumpT=0;
+
+function loop(ts){
+  if(!tStart) tStart=ts;
+  var t=(ts-tStart);
+  drawScene();
+
+  if(mode==='walk'){
+    var p=Math.min(1,(ts-walkStart)/walkDur);
+    var e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+    sprites.bride.x=-24+(targetBride+24)*e;
+    sprites.groom.x=W+(targetGroom-W)*e;
+    var step=Math.floor(p*8)%4;
+    sprites.bride.leg=step; sprites.groom.leg=step;
+    if(p>=1){ mode='talk'; showLine(0); }
+  }else if(mode==='main'){
+    sprites.bride.leg=0; sprites.groom.leg=0;
+  }
+
+  // 跳一下（提交成功反馈）
+  if(jumpT>0){
+    jumpT-=16;
+    var k=Math.sin((1-jumpT/600)*Math.PI);
+    jumpY=-Math.max(0,k)*14;
+  }else jumpY=0;
+
+  drawSprite(BRIDE,BRIDE_LEGS[sprites.bride.leg], sprites.bride.x, 132+jumpY, 2, PAL);
+  drawSprite(GROOM,GROOM_LEGS[sprites.groom.leg], sprites.groom.x, 132+jumpY, 2, PAL_G);
+
+  requestAnimationFrame(loop);
+}
+var walkStart=0;
+requestAnimationFrame(loop);
+
+/* 打字机 */
+var typing=false, typeTimer=null, curLine=0;
+function showLine(i){
+  curLine=i;
+  var L=LINES[i];
+  dlgName.textContent=L.n;
+  dlg.classList.add('show');
+  dlgNext.style.visibility='hidden';
+  dlgText.textContent='';
+  typing=true;
+  var k=0;
+  clearInterval(typeTimer);
+  typeTimer=setInterval(function(){
+    k++;
+    dlgText.textContent=L.t.slice(0,k);
+    if(k%2===0) blip();
+    if(k>=L.t.length){ clearInterval(typeTimer); typing=false; dlgNext.style.visibility='visible'; }
+  }, 42);
+}
+function nextLine(){
+  if(typing){ // 点一下直接显示全文
+    clearInterval(typeTimer); typing=false;
+    dlgText.textContent=LINES[curLine].t; dlgNext.style.visibility='visible';
+    return;
+  }
+  if(curLine<LINES.length-1){ showLine(curLine+1); }
+  else{ dlg.classList.remove('show'); mode='main'; card.classList.add('show'); }
+}
+
+/* 开始 */
+stage.addEventListener('click', function(e){
+  if(mode==='idle'){
+    mode='walk'; walkStart=performance.now(); hint.classList.add('hidden');
+    audioInit(); musicStart();
+    if(AC&&AC.state==='suspended') AC.resume();
+    return;
+  }
+  if(dlg.classList.contains('show')){ nextLine(); }
+});
+
+/* 声音开关 */
+var soundBtn=document.getElementById('sound');
+soundBtn.addEventListener('click', function(e){
+  e.stopPropagation();
+  soundOn=!soundOn;
+  soundBtn.classList.toggle('off', !soundOn);
+  if(soundOn){ audioInit(); musicStart(); } else { musicStop(); }
+});
+
+/* 相框点击 → 原图 */
+var box=document.getElementById('box'), boxIn=document.getElementById('boxIn'), boxCap=document.getElementById('boxCap');
+function openPhoto(kind){
+  boxIn.innerHTML='';
+  var cap = kind==='bride' ? '肖津津' : '林靖渊';
+  var src = kind==='bride' ? 'photo1.jpg' : 'photo2.jpg';
+  var img=document.createElement('img'); img.alt=cap; img.src=src;
+  img.onerror=function(){
+    img.remove();
+    var c=document.createElement('canvas'); c.width=120; c.height=150;
+    var g=c.getContext('2d'); g.imageSmoothingEnabled=false;
+    var old=ctx; // 借用画布绘制
+    var tmp=document.createElement('canvas'); tmp.width=W; tmp.height=H;
+    var tctx=tmp.getContext('2d'); tctx.imageSmoothingEnabled=false;
+    var save=ctx; ctx=tctx;
+    drawScene();
+    g.drawImage(tmp, kind==='bride'?30:74, 34, 32, 42, 0, 0, 120, 158);
+    ctx=save;
+    boxIn.appendChild(c);
+    boxCap.textContent=cap+' · 原图待替换';
+  };
+  img.onload=function(){ boxCap.textContent=cap; };
+  boxIn.appendChild(img);
+  boxCap.textContent=cap;
+  box.classList.add('show');
+}
+box.addEventListener('click', function(){ box.classList.remove('show'); });
+
+cv.addEventListener('click', function(e){
+  var r=cv.getBoundingClientRect();
+  var x=(e.clientX-r.left)/r.width*W, y=(e.clientY-r.top)/r.height*H;
+  FRAMES.forEach(function(f){
+    if(x>=f.x-2&&x<=f.x+22&&y>=f.y-8&&y<=f.y+32) openPhoto(f.kind);
+  });
+});
+
+/* ───────── 报名 ───────── */
+var mask=document.getElementById('mask'), sheet=document.getElementById('sheet'),
+    fName=document.getElementById('fName'), fRel=document.getElementById('fRel'),
+    err=document.getElementById('err'), btnSubmit=document.getElementById('btnSubmit');
+
+document.getElementById('btnJoin').addEventListener('click', function(e){
+  e.stopPropagation(); openSheet();
+});
+function openSheet(){ mask.classList.add('show'); sheet.classList.add('show'); err.textContent=''; setTimeout(function(){fName.focus();},260); }
+function closeSheet(){ mask.classList.remove('show'); sheet.classList.remove('show'); }
+document.getElementById('btnCancel').addEventListener('click', closeSheet);
+mask.addEventListener('click', closeSheet);
+
+/* 报名：先落本机（离线也不丢），有后端时自动补发 */
+var API_BASE='';            // 例如 'https://xxx'，接上后端后填这里
+var QUEUE_KEY='rsvp_queue_v1';
+function queueRead(){ try{return JSON.parse(localStorage.getItem(QUEUE_KEY)||'[]')}catch(e){return []} }
+function queueWrite(q){ try{localStorage.setItem(QUEUE_KEY, JSON.stringify(q))}catch(e){} }
+function queueAdd(rec){ var q=queueRead(); q.push(rec); queueWrite(q); }
+function flushQueue(){
+  if(!API_BASE) return;
+  var q=queueRead(); if(!q.length) return;
+  q.forEach(function(rec){
+    if(rec.sent) return;
+    fetch(API_BASE+'/api/rsvp',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name:rec.name,relation:rec.relation})})
+      .then(function(r){return r.json()})
+      .then(function(d){ if(d&&d.ok){ rec.sent=true; queueWrite(q); } })
+      .catch(function(){});
+  });
+}
+
+btnSubmit.addEventListener('click', function(e){
+  e.stopPropagation();
+  var name=fName.value.trim(), rel=fRel.value.trim();
+  if(!name){ err.textContent='请先填写你的姓名'; fName.focus(); return; }
+  var rec={name:name,relation:rel,at:new Date().toISOString(),sent:false};
+  if(API_BASE){
+    btnSubmit.disabled=true; btnSubmit.textContent='提交中…';
+    fetch(API_BASE+'/api/rsvp',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name:name,relation:rel})})
+      .then(function(r){return r.json()})
+      .then(function(d){
+        btnSubmit.disabled=false; btnSubmit.textContent='提 交';
+        if(!d||!d.ok){ err.textContent=(d&&d.error)||'提交失败，再点一次'; queueAdd(rec); return; }
+        rec.sent=true; queueAdd(rec); done(name);
+      })
+      .catch(function(){
+        btnSubmit.disabled=false; btnSubmit.textContent='提 交';
+        queueAdd(rec); done(name);
+      });
+  }else{
+    queueAdd(rec); done(name);
+  }
+});
+function done(name){
+  closeSheet();
+  jumpT=600;
+  LINES.length=0;
+  LINES.push({n:'牧场',t:'收到啦。\n'+name+'，那天见。'});
+  mode='talk'; showLine(0); card.classList.remove('show');
+  saveLocal(name,'');
+}
+flushQueue();
+function saveLocal(name,rel){
+  try{ localStorage.setItem('rsvp_done', JSON.stringify({name:name,rel:rel,at:Date.now()})); }catch(e){}
+}
+
+/* 调试预览：#demo 直接看信息卡与表单，#walk 直接看入场 */
+(function(){
+  var h=location.hash;
+  if(h==='#demo'){
+    setTimeout(function(){
+      hint.classList.add('hidden'); mode='main'; card.classList.add('show');
+      sprites.bride.x=targetBride; sprites.groom.x=targetGroom;
+      openSheet();
+    }, 300);
+  }
+  if(h==='#walk'){
+    setTimeout(function(){ hint.classList.add('hidden'); mode='walk'; walkStart=performance.now(); }, 300);
+  }
+  if(h==='#card'){
+    setTimeout(function(){
+      hint.classList.add('hidden'); mode='main'; card.classList.add('show');
+      sprites.bride.x=targetBride; sprites.groom.x=targetGroom;
+    }, 300);
+  }
+})();
+
+/* 已报名就提前告知 */
+try{
+  var done=JSON.parse(localStorage.getItem('rsvp_done')||'null');
+  if(done&&done.name) setTimeout(function(){
+    if(mode==='main'){ }
+  },100);
+}catch(e){}
+</script>
+</body>
+</html>
