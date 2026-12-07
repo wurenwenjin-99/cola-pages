@@ -195,7 +195,7 @@ body{display:flex;align-items:center;justify-content:center}
 
   <div id="okMask" class="px">
   <div id="ok" class="px panel">
-    <img id="okPhoto" src="couple.jpg" alt="我们的合照">
+    <img id="okPhoto" src="couple-v2.jpg" alt="我们的合照">
     <div class="okTitle">收 到 啦</div>
     <div class="okWho" id="okWho"></div>
     <div class="okDm">为了不漏掉你的回执，麻烦再私信我们一句<br><b>「我要来！」</b><br>这样就算这里出了岔子，我们也一定看得到。</div>
@@ -310,14 +310,6 @@ function flowerString(){
     if((x/6|0)%2===0) px(x-1,y+1,1,1,'#d98f9a');
   }
 }
-// 墙上的结婚合照：优先用真照片，没加载好时退回像素画的小两口
-var wallPhoto=null;
-(function(){
-  var im=new Image();
-  im.onload=function(){ wallPhoto=im; };
-  im.src='couple.jpg';
-})();
-
 var FRAME={x:44,y:34,w:56,h:48};
 function drawFrame(){
   var f=FRAME;
