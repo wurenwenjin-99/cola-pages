@@ -125,10 +125,12 @@ body{display:flex;align-items:center;justify-content:center}
   opacity:0;transform:scale(.96);transition:opacity .24s,transform .24s;
 }
 #ok.show{opacity:1;transform:none}
-#okPhoto{
-  display:block;width:104px;height:104px;object-fit:cover;margin:0 auto 12px;
-  border:3px solid #fffdf4;box-shadow:0 0 0 2px #b99a68, 0 5px 12px rgba(60,35,15,.28);
+#okCard{
+  display:block;width:auto;max-width:74%;max-height:42vh;margin:0 auto 8px;
+  border:3px solid #fffdf4;box-shadow:0 0 0 2px #b99a68, 0 6px 14px rgba(60,35,15,.3);
 }
+#okSave{font-size:11px;color:#8a6a45;margin-bottom:10px;letter-spacing:.5px}
+#okSave b{color:var(--rust)}
 #ok .okTitle{font-size:17px;letter-spacing:5px;color:var(--rust);margin-bottom:12px}
 #ok .okWho{font-size:15px;line-height:1.8;margin-bottom:13px}
 #ok .okDm{font-size:12px;line-height:1.85;color:#6b4a2a;background:#fdf6e0;border:2px dashed #cbb389;padding:10px;text-align:left}
@@ -195,9 +197,10 @@ body{display:flex;align-items:center;justify-content:center}
 
   <div id="okMask" class="px">
   <div id="ok" class="px panel">
-    <img id="okPhoto" src="couple-v2.jpg" alt="我们的合照">
     <div class="okTitle">收 到 啦</div>
     <div class="okWho" id="okWho"></div>
+    <img id="okCard" alt="回执卡">
+    <div id="okSave">长按上面这张图 → 保存 → 发给津津</div>
     <div class="okDm">为了不漏掉你的回执，麻烦再私信我们一句<br><b>「我要来！」</b><br>这样就算这里出了岔子，我们也一定看得到。</div>
     <button id="btnOk">好</button>
   </div>
@@ -641,7 +644,7 @@ document.getElementById('btnCancel').addEventListener('click', closeSheet);
 mask.addEventListener('click', closeSheet);
 
 /* 报名：先落本机（离线也不丢），有后端时自动补发 */
-var API_BASE='https://kvdb.io/ATtWtAH8QtF1GYmXs2EXa5';   // 报名数据存这里（kvdb 桶，随机 id）
+var API_BASE='';   // 不设后端：提交后生成回执卡，宾客长按存图发给新娘
 var QUEUE_KEY='rsvp_queue_v1';
 function queueRead(){ try{return JSON.parse(localStorage.getItem(QUEUE_KEY)||'[]')}catch(e){return []} }
 function queueWrite(q){ try{localStorage.setItem(QUEUE_KEY, JSON.stringify(q))}catch(e){} }
@@ -677,25 +680,94 @@ btnSubmit.addEventListener('click', function(e){
     postRsvp({name:name,relation:rel})
       .then(function(){
         btnSubmit.disabled=false; btnSubmit.textContent='提 交';
-        rec.sent=true; queueAdd(rec); done(name);
+        rec.sent=true; queueAdd(rec); done(name, rel);
       })
       .catch(function(){
         btnSubmit.disabled=false; btnSubmit.textContent='提 交';
-        queueAdd(rec); done(name);
+        queueAdd(rec); done(name, rel);
       });
   }else{
-    queueAdd(rec); done(name);
+    queueAdd(rec); done(name, rel);
   }
 });
 var okMask=document.getElementById('okMask'), okBox=document.getElementById('ok'),
-    okWho=document.getElementById('okWho');
-function done(name){
+    okWho=document.getElementById('okWho'), okCard=document.getElementById('okCard'),
+    okSave=document.getElementById('okSave');
+
+/* 回执卡：1080x1350 的像素风卡片，宾客长按保存后发给新娘 */
+function makeCard(name, rel){
+  var CW=1080, CH=1350;
+  var c=document.createElement('canvas'); c.width=CW; c.height=CH;
+  var g=c.getContext('2d');
+  g.textAlign='center';
+  g.fillStyle='#F2E8D2'; g.fillRect(0,0,CW,CH);
+  g.strokeStyle='#6B4A2A'; g.lineWidth=14; g.strokeRect(34,34,CW-68,CH-68);
+  g.strokeStyle='#B99A68'; g.lineWidth=4;  g.strokeRect(64,64,CW-128,CH-128);
+
+  g.fillStyle='#8A6A45'; g.font='500 34px "PingFang SC","Hiragino Sans GB",sans-serif';
+  g.fillText('我 们 的 婚 礼', CW/2, 158);
+  g.font='400 26px "PingFang SC","Hiragino Sans GB",sans-serif';
+  g.fillText('2027.1.23  周六', CW/2, 204);
+
+  // 合照
+  try{
+    var im=new Image();
+    im.src='couple-v2.jpg';
+    if(im.complete && im.naturalWidth){
+      var S=300, X=(CW-S)/2, Y=250;
+      g.fillStyle='#FFFDF4'; g.fillRect(X-12,Y-12,S+24,S+24);
+      g.strokeStyle='#B99A68'; g.lineWidth=3; g.strokeRect(X-12,Y-12,S+24,S+24);
+      g.drawImage(im, 0,0, im.naturalWidth,im.naturalHeight, X,Y,S,S);
+    }
+  }catch(e){}
+
+  g.fillStyle='#B8402C'; g.font='700 92px "PingFang SC","Hiragino Sans GB",sans-serif';
+  g.fillText('我 要 来 ！', CW/2, 700);
+
+  g.fillStyle='#3A2718'; g.font='600 78px "PingFang SC","Hiragino Sans GB",sans-serif';
+  g.fillText(name.slice(0,10), CW/2, 830);
+
+  if(rel){
+    g.fillStyle='#8A6A45'; g.font='400 38px "PingFang SC","Hiragino Sans GB",sans-serif';
+    g.fillText(rel.slice(0,14), CW/2, 892);
+  }
+
+  // 虚线
+  g.strokeStyle='#CBB389'; g.lineWidth=3; g.setLineDash([14,12]);
+  g.beginPath(); g.moveTo(180,946); g.lineTo(CW-180,946); g.stroke(); g.setLineDash([]);
+
+  g.fillStyle='#3A2718'; g.font='500 40px "PingFang SC","Hiragino Sans GB",sans-serif';
+  g.fillText('珠海望海楼酒店', CW/2, 1020);
+  g.fillStyle='#6B4A2A'; g.font='400 34px "PingFang SC","Hiragino Sans GB",sans-serif';
+  g.fillText('海悦轩 · 全日餐厅', CW/2, 1072);
+
+  // 像素小两口
+  try{
+    var save=ctx; ctx=g; ctx.imageSmoothingEnabled=false;
+    drawSprite(BRIDE,BRIDE_LEGS[0], CW/2-64, 1140, 6, PAL);
+    drawSprite(GROOM,GROOM_LEGS[0], CW/2+10, 1140, 6, PAL_G);
+    ctx=save;
+  }catch(e){}
+  g.fillStyle='#8A6A45'; g.font='400 28px "PingFang SC","Hiragino Sans GB",sans-serif';
+  g.fillText('肖津津   &   林靖渊', CW/2, 1310);
+
+  return c.toDataURL('image/png');
+}
+function done(name, rel){
   closeSheet();
   dlg.classList.remove('show'); card.classList.remove('show');
   mode='main'; jumpT=600;
   okWho.textContent = name + '，那天给你留个位置。';
+  try{
+    okCard.src=makeCard(name, rel||'');
+    okCard.style.display='block';
+    okSave.style.display='block';
+  }catch(e){
+    okCard.style.display='none';
+    okSave.innerHTML='保存图片失败，直接<b>私信我们一句「我要来！」</b>也行。';
+  }
   okMask.classList.add('show'); okBox.classList.add('show');
-  saveLocal(name,'');
+  saveLocal(name, rel||'');
 }
 function closeOk(){ okMask.classList.remove('show'); okBox.classList.remove('show'); }
 document.getElementById('btnOk').addEventListener('click', function(e){ e.stopPropagation(); closeOk(); });
