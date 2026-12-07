@@ -641,20 +641,28 @@ document.getElementById('btnCancel').addEventListener('click', closeSheet);
 mask.addEventListener('click', closeSheet);
 
 /* 报名：先落本机（离线也不丢），有后端时自动补发 */
-var API_BASE='';            // 例如 'https://xxx'，接上后端后填这里
+var API_BASE='https://kvdb.io/ATtWtAH8QtF1GYmXs2EXa5';   // 报名数据存这里（kvdb 桶，随机 id）
 var QUEUE_KEY='rsvp_queue_v1';
 function queueRead(){ try{return JSON.parse(localStorage.getItem(QUEUE_KEY)||'[]')}catch(e){return []} }
 function queueWrite(q){ try{localStorage.setItem(QUEUE_KEY, JSON.stringify(q))}catch(e){} }
 function queueAdd(rec){ var q=queueRead(); q.push(rec); queueWrite(q); }
+function rsvpKey(){
+  var t=new Date().toISOString().replace(/[^0-9]/g,'').slice(0,14);
+  return 'rsvp/'+t+'-'+Math.random().toString(36).slice(2,7);
+}
+function postRsvp(o){
+  return fetch(API_BASE+'/'+rsvpKey(),{
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({name:o.name,relation:o.relation||'',at:new Date().toISOString()})
+  }).then(function(r){ if(!r.ok) throw new Error('http '+r.status); return true; });
+}
 function flushQueue(){
   if(!API_BASE) return;
   var q=queueRead(); if(!q.length) return;
   q.forEach(function(rec){
     if(rec.sent) return;
-    fetch(API_BASE+'/api/rsvp',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({name:rec.name,relation:rec.relation})})
-      .then(function(r){return r.json()})
-      .then(function(d){ if(d&&d.ok){ rec.sent=true; queueWrite(q); } })
+    postRsvp({name:rec.name,relation:rec.relation})
+      .then(function(){ rec.sent=true; queueWrite(q); })
       .catch(function(){});
   });
 }
@@ -666,12 +674,9 @@ btnSubmit.addEventListener('click', function(e){
   var rec={name:name,relation:rel,at:new Date().toISOString(),sent:false};
   if(API_BASE){
     btnSubmit.disabled=true; btnSubmit.textContent='提交中…';
-    fetch(API_BASE+'/api/rsvp',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({name:name,relation:rel})})
-      .then(function(r){return r.json()})
-      .then(function(d){
+    postRsvp({name:name,relation:rel})
+      .then(function(){
         btnSubmit.disabled=false; btnSubmit.textContent='提 交';
-        if(!d||!d.ok){ err.textContent=(d&&d.error)||'提交失败，再点一次'; queueAdd(rec); return; }
         rec.sent=true; queueAdd(rec); done(name);
       })
       .catch(function(){

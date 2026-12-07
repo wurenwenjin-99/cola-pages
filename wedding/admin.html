@@ -25,7 +25,7 @@ button{margin-top:12px;width:100%;padding:13px;font-size:15px;letter-spacing:4px
 button:active{transform:translateY(2px)}
 button.ghost{background:transparent;color:#6b4a2a;border:2px solid #b99a68;box-shadow:none;letter-spacing:2px;font-size:13px}
 .msg{font-size:13px;color:#b8402c;min-height:18px;margin-top:8px}
-.stat{display:flex;justify-content:space-between;align-items:center;margin:18px 0 10px}
+.stat{display:flex;justify-content:space-between;align-items:center;margin:18px 0 10px;gap:8px}
 .stat b{font-size:26px;letter-spacing:1px}
 .stat span{font-size:12px;color:#8a6a45;letter-spacing:1px}
 table{width:100%;border-collapse:collapse}
@@ -35,7 +35,7 @@ td.idx{color:#a98a5f;width:34px}
 td.time{font-size:11.5px;color:#8a6a45;white-space:nowrap}
 .empty{text-align:center;color:#a98a5f;font-size:13px;padding:26px 0}
 .hide{display:none}
-.row-btns{display:flex;gap:8px}
+.row-btns{display:flex;gap:8px;flex-wrap:wrap}
 .row-btns button{margin-top:0}
 </style>
 </head>
@@ -64,74 +64,128 @@ td.time{font-size:11.5px;color:#8a6a45;white-space:nowrap}
       <tbody id="rows"><tr><td colspan="5" class="empty">还没有人报名</td></tr></tbody>
     </table>
   </div>
+  <div class="msg" id="tick" style="text-align:center;color:#8a6a45"></div>
   <button class="ghost" id="btnLogout" style="margin-top:16px">退出</button>
 </div>
 
 <script>
-var TOKEN_KEY='wedding_admin_token';
-function $(id){return document.getElementById(id)}
+/* ── 配置 ───────────────────────────────────────── */
+var API_BASE='https://kvdb.io/ATtWtAH8QtF1GYmXs2EXa5';
+var SALT='farm-2027';
+var PASS_HASH='b045d4afe101021d059f01393d4ec69ae33699027be5e16ec66afa53aa42a5c8';
+var OK_KEY='wedding_admin_ok';
+
+var $=function(id){return document.getElementById(id)};
+var rows=[];
+
+function sha256(s){
+  return crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))
+    .then(function(b){ return [].map.call(new Uint8Array(b), function(x){
+      return x.toString(16).padStart(2,'0'); }).join(''); });
+}
 function fmt(iso){
+  if(!iso) return '—';
   var d=new Date(iso); if(isNaN(d)) return iso;
   var t=new Date(d.getTime()+8*3600*1000).toISOString();
   return t.slice(5,10).replace('-','/')+' '+t.slice(11,16);
 }
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+
+/* ── 读名单 ─────────────────────────────────────── */
 function load(){
-  var t=localStorage.getItem(TOKEN_KEY); if(!t) return;
-  fetch('api/list',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:t})})
-    .then(function(r){return r.json()})
-    .then(function(d){
-      if(!d.ok){ showGate(d.error||'需要口令'); return; }
-      showMain(d.rows||[]);
+  $('msg').textContent='';
+  $('tick').textContent='读取中…';
+  fetch(API_BASE+'/?prefix=rsvp/',{cache:'no-store'})
+    .then(function(r){ if(!r.ok) throw new Error('list '+r.status); return r.text(); })
+    .then(function(txt){
+      var keys=txt.split('\n').map(function(s){return s.trim()}).filter(Boolean);
+      return Promise.all(keys.map(function(k){
+        return fetch(API_BASE+'/'+k,{cache:'no-store'})
+          .then(function(r){ return r.ok ? r.text() : null; })
+          .then(function(v){
+            if(!v) return null;
+            var o={}; try{ o=JSON.parse(v); }catch(e){ o={name:v}; }
+            return {key:k, name:o.name||'', relation:o.relation||'', at:o.at||''};
+          })
+          .catch(function(){ return null; });
+      }));
     })
-    .catch(function(){ showGate('网络不稳，重试一下'); });
+    .then(function(list){
+      rows=list.filter(Boolean).sort(function(a,b){
+        return String(b.at).localeCompare(String(a.at));
+      });
+      render();
+      $('tick').textContent='更新于 '+fmt(new Date().toISOString());
+    })
+    .catch(function(e){
+      $('tick').textContent='';
+      $('msg').textContent='读取失败：'+e.message+'（网络或存储服务问题，再点刷新）';
+    });
 }
-function showGate(msgTxt){
-  $('gate').classList.remove('hide'); $('main').classList.add('hide');
-  if(msgTxt) $('msg').textContent=msgTxt;
-}
-function showMain(rows){
-  $('gate').classList.add('hide'); $('main').classList.remove('hide');
+
+function render(){
   $('total').textContent=rows.length;
   var tb=$('rows');
   if(!rows.length){ tb.innerHTML='<tr><td colspan="5" class="empty">还没有人报名</td></tr>'; return; }
   tb.innerHTML=rows.map(function(r,i){
     return '<tr><td class="idx">'+(rows.length-i)+'</td><td>'+esc(r.name)+'</td><td>'+
       (r.relation?esc(r.relation):'<span style="color:#bba17a">—</span>')+
-      '</td><td class="time">'+fmt(r.created_at)+'</td>'+
-      '<td><button class="ghost" style="width:auto;padding:5px 9px;font-size:11px;margin:0;box-shadow:none" onclick="del('+r.id+')">删</button></td></tr>';
+      '</td><td class="time">'+fmt(r.at)+'</td>'+
+      '<td><button class="ghost" style="width:auto;padding:5px 9px;font-size:11px;margin:0;box-shadow:none" data-key="'+esc(r.key)+'">删</button></td></tr>';
   }).join('');
+  [].forEach.call(tb.querySelectorAll('button[data-key]'), function(b){
+    b.onclick=function(){ del(b.getAttribute('data-key')); };
+  });
 }
-function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){
-  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 
+/* ── 删除 ───────────────────────────────────────── */
+function del(key){
+  if(!confirm('确定删除这一条？')) return;
+  fetch(API_BASE+'/'+key,{method:'DELETE'})
+    .then(function(r){ if(!r.ok) throw new Error('del '+r.status); load(); })
+    .catch(function(e){ alert('删除失败：'+e.message+'（这个桶可能不允许从网页删除，告诉我处理）'); });
+}
+
+/* ── 导出 CSV ───────────────────────────────────── */
+$('btnCsv').onclick=function(){
+  if(!rows.length){ alert('还没有人报名'); return; }
+  var lines=['序号,姓名,关系,报名时间'];
+  rows.slice().reverse().forEach(function(r,i){
+    var f=function(v){ return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'; };
+    lines.push([i+1,f(r.name),f(r.relation),f(fmt(r.at))].join(','));
+  });
+  var blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download='婚礼报名名单.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+};
+
+/* ── 口令 ───────────────────────────────────────── */
+function showMain(){
+  $('gate').classList.add('hide'); $('main').classList.remove('hide'); load();
+}
+function showGate(t){
+  $('gate').classList.remove('hide'); $('main').classList.add('hide');
+  if(t) $('msg').textContent=t;
+}
 $('btnLogin').onclick=function(){
   var p=$('pass').value.trim();
   if(!p){ $('msg').textContent='请输入口令'; return; }
-  $('msg').textContent='';
-  fetch('api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pass:p})})
-    .then(function(r){return r.json()})
-    .then(function(d){
-      if(!d.ok){ $('msg').textContent=d.error||'口令不对'; return; }
-      localStorage.setItem(TOKEN_KEY,d.token); $('pass').value=''; load();
-    })
-    .catch(function(){ $('msg').textContent='网络不稳，再试一次'; });
+  sha256(p+SALT).then(function(h){
+    if(h!==PASS_HASH){ $('msg').textContent='口令不对'; return; }
+    try{ localStorage.setItem(OK_KEY,'1'); }catch(e){}
+    $('pass').value=''; showMain();
+  });
 };
-$('pass').addEventListener('keydown',function(e){ if(e.key==='Enter') $('btnLogin').click(); });
-window.del=function(id){
-  if(!confirm('确定删除这一条？')) return;
-  var t=localStorage.getItem(TOKEN_KEY)||'';
-  fetch('api/del',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:t,id:id})})
-    .then(function(r){return r.json()}).then(function(d){ if(d.ok) load(); else alert(d.error||'删除失败'); });
-};
+$('pass').addEventListener('keydown', function(e){ if(e.key==='Enter') $('btnLogin').click(); });
 $('btnRefresh').onclick=load;
-$('btnCsv').onclick=function(){
-  var t=localStorage.getItem(TOKEN_KEY)||'';
-  var a=document.createElement('a');
-  a.href='api/export?token='+encodeURIComponent(t); a.download='wedding-rsvp.csv';
-  document.body.appendChild(a); a.click(); a.remove();
+$('btnLogout').onclick=function(){
+  try{ localStorage.removeItem(OK_KEY); }catch(e){}
+  showGate('');
 };
-$('btnLogout').onclick=function(){ localStorage.removeItem(TOKEN_KEY); showGate(''); };
-load();
+
+try{ if(localStorage.getItem(OK_KEY)==='1') showMain(); }catch(e){}
 </script>
 </body>
 </html>
