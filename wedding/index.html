@@ -695,6 +695,17 @@ var okMask=document.getElementById('okMask'), okBox=document.getElementById('ok'
     okSave=document.getElementById('okSave');
 
 /* 回执卡：1080x1350 的像素风卡片，宾客长按保存后发给新娘 */
+var cardPhoto=null;
+function ensurePhoto(){
+  return new Promise(function(res){
+    if(cardPhoto && cardPhoto.naturalWidth) return res(cardPhoto);
+    var im=new Image();
+    im.onload=function(){ cardPhoto=im; res(im); };
+    im.onerror=function(){ res(null); };
+    im.src='couple-v2.jpg';
+  });
+}
+ensurePhoto();
 function makeCard(name, rel){
   var CW=1080, CH=1350;
   var c=document.createElement('canvas'); c.width=CW; c.height=CH;
@@ -709,14 +720,13 @@ function makeCard(name, rel){
   g.font='400 26px "PingFang SC","Hiragino Sans GB",sans-serif';
   g.fillText('2027.1.23  周六', CW/2, 204);
 
-  // 合照
+  // 合照（预加载那张，保证画进去）
   try{
-    var im=new Image();
-    im.src='couple-v2.jpg';
-    if(im.complete && im.naturalWidth){
-      var S=300, X=(CW-S)/2, Y=250;
-      g.fillStyle='#FFFDF4'; g.fillRect(X-12,Y-12,S+24,S+24);
-      g.strokeStyle='#B99A68'; g.lineWidth=3; g.strokeRect(X-12,Y-12,S+24,S+24);
+    var im=cardPhoto;
+    if(im && im.naturalWidth){
+      var S=320, X=(CW-S)/2, Y=246;
+      g.fillStyle='#FFFDF4'; g.fillRect(X-14,Y-14,S+28,S+28);
+      g.strokeStyle='#B99A68'; g.lineWidth=3; g.strokeRect(X-14,Y-14,S+28,S+28);
       g.drawImage(im, 0,0, im.naturalWidth,im.naturalHeight, X,Y,S,S);
     }
   }catch(e){}
@@ -758,15 +768,19 @@ function done(name, rel){
   dlg.classList.remove('show'); card.classList.remove('show');
   mode='main'; jumpT=600;
   okWho.textContent = name + '，那天给你留个位置。';
-  try{
-    okCard.src=makeCard(name, rel||'');
-    okCard.style.display='block';
-    okSave.style.display='block';
-  }catch(e){
-    okCard.style.display='none';
-    okSave.innerHTML='保存图片失败，直接<b>私信我们一句「我要来！」</b>也行。';
-  }
+  okCard.style.display='none';
+  okSave.style.display='none';
   okMask.classList.add('show'); okBox.classList.add('show');
+  ensurePhoto().then(function(){
+    try{
+      okCard.src=makeCard(name, rel||'');
+      okCard.style.display='block';
+      okSave.style.display='block';
+    }catch(e){
+      okCard.style.display='none';
+      okSave.innerHTML='保存图片失败，直接<b>私信我们一句「我要来！」</b>也行。';
+    }
+  });
   saveLocal(name, rel||'');
 }
 function closeOk(){ okMask.classList.remove('show'); okBox.classList.remove('show'); }
