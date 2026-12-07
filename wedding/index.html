@@ -69,6 +69,16 @@ body{display:flex;align-items:center;justify-content:center}
 }
 #btnJoin:active{transform:translateY(2px);box-shadow:inset 0 -2px 0 rgba(0,0,0,.28)}
 
+/* 墙上相框里的真合照：盖在画布玻璃位置，清晰 */
+#wallPic{
+  position:absolute;left:34.72%;top:15.63%;width:30.56%;height:14.06%;
+  object-fit:cover;object-position:50% 16%;z-index:2;pointer-events:none;
+  opacity:0;transition:opacity .5s ease;
+  filter:sepia(.14) saturate(.92) brightness(.97) contrast(1.02);
+  box-shadow:inset 0 0 0 1px rgba(40,20,8,.5), inset 0 0 14px rgba(30,15,5,.35);
+}
+#wallPic.show{opacity:1}
+
 /* 开始提示 */
 #hint{
   left:0;right:0;bottom:16%;text-align:center;font-size:14px;letter-spacing:3px;
@@ -126,7 +136,7 @@ body{display:flex;align-items:center;justify-content:center}
 }
 #ok.show{opacity:1;transform:none}
 #okPhoto{
-  display:block;width:104px;height:auto;margin:0 auto 12px;
+  display:block;width:104px;height:104px;object-fit:cover;margin:0 auto 12px;
   border:3px solid #fffdf4;box-shadow:0 0 0 2px #b99a68, 0 5px 12px rgba(60,35,15,.28);
 }
 #ok .okTitle{font-size:17px;letter-spacing:5px;color:var(--rust);margin-bottom:12px}
@@ -156,6 +166,7 @@ body{display:flex;align-items:center;justify-content:center}
 <body>
 <div id="stage">
   <canvas id="cv" width="144" height="256"></canvas>
+  <img id="wallPic" src="couple.jpg" alt="">
 
   <button id="sound" class="px" aria-label="音乐">♪</button>
 
@@ -605,6 +616,14 @@ soundBtn.addEventListener('click', function(e){
 
 /* 相框点击 → 合照原图 */
 var box=document.getElementById('box'), boxIn=document.getElementById('boxIn'), boxCap=document.getElementById('boxCap');
+/* 墙上那层真照片：加载好再显示，避免闪 */
+(function(){
+  var el=document.getElementById('wallPic');
+  if(!el) return;
+  if(el.complete && el.naturalWidth) el.classList.add('show');
+  else el.addEventListener('load', function(){ el.classList.add('show'); });
+})();
+
 function openPhoto(){
   boxIn.innerHTML='';
   var img=document.createElement('img');
