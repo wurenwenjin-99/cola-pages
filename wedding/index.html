@@ -392,7 +392,9 @@ function drawSprite(map,legs,x,y,scale,pal){
 /* ───────── 声音 ─────────
    BGM：bgm.m4a（山下愛 - 街，80k 压过，约 1.1MB，点「轻触开始」后才开始下载）
    音效：WebAudio 现场合成（打字机 blip），不占体积 */
-var AC=null, master=null, soundOn=true;
+var AC=null, master=null, soundOn=(function(){
+  try{ return localStorage.getItem('wedding_sound')!=='0'; }catch(e){ return true; }
+})();
 function audioInit(){
   if(AC) return;
   var A=window.AudioContext||window.webkitAudioContext; if(!A) return;
@@ -449,7 +451,7 @@ function uiClick(){
 document.getElementById('stage').addEventListener('pointerdown', function(){ uiClick(); }, true);
 
 /* BGM */
-var bgm=null, bgmFade=null, BGM_VOL=0.28;
+var bgm=null, bgmFade=null, BGM_VOL=0.16;
 function bgmInit(){
   if(bgm) return;
   bgm=new Audio('bgm.m4a');
@@ -573,9 +575,11 @@ stage.addEventListener('click', function(e){
 
 /* 声音开关 */
 var soundBtn=document.getElementById('sound');
+if(!soundOn) soundBtn.classList.add('off');
 soundBtn.addEventListener('click', function(e){
   e.stopPropagation();
   soundOn=!soundOn;
+  try{ localStorage.setItem('wedding_sound', soundOn?'1':'0'); }catch(e){}
   soundBtn.classList.toggle('off', !soundOn);
   if(soundOn){ audioInit(); musicStart(); } else { musicStop(); }
 });
