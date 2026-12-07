@@ -410,22 +410,46 @@ function tone(freq,at,dur,type,vol){
   o.start(at); o.stop(at+dur+0.02);
 }
 function blip(){
-  if(!AC) return; var t=AC.currentTime;
-  tone(1180,t,0.035,'square',0.035);
+  if(!AC||!soundOn) return; var t=AC.currentTime;
+  tone(1180,t,0.032,'square',0.045);
 }
-/* 矿石镇那种点击音：两声极短的高音，戳一下就有反馈 */
+/* 矿石镇那种点击音：带颗粒感的“嗒” + 两声音色偏亮的小公鸡式啁啾 */
+function roosterCry(at,dur,f0,f1,vol){
+  if(!AC) return;
+  var o=AC.createOscillator(), g=AC.createGain(), lp=AC.createBiquadFilter();
+  o.type='sawtooth';
+  o.frequency.setValueAtTime(f0,at);
+  o.frequency.linearRampToValueAtTime(f1,at+dur*0.55);
+  o.frequency.linearRampToValueAtTime(f0*1.12,at+dur);
+  lp.type='lowpass'; lp.frequency.value=2600; lp.Q.value=7;
+  g.gain.setValueAtTime(0,at);
+  g.gain.linearRampToValueAtTime(vol,at+0.012);
+  g.gain.exponentialRampToValueAtTime(0.0008,at+dur);
+  o.connect(lp); lp.connect(g); g.connect(master);
+  o.start(at); o.stop(at+dur+0.03);
+}
 function uiClick(){
   if(!AC) audioInit();
   if(!AC||!soundOn) return;
   var t=AC.currentTime;
-  tone(1760, t,        0.045, 'square',   0.045);
-  tone(1174.7, t+0.035, 0.05,  'triangle', 0.05);
+  // 1) 短促的“嗒”，给手指一个硬反馈
+  try{
+    var n=AC.createBuffer(1, 1100, AC.sampleRate), d=n.getChannelData(0);
+    for(var i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);
+    var src=AC.createBufferSource(); src.buffer=n;
+    var bp=AC.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=2400; bp.Q.value=1.2;
+    var g0=AC.createGain(); g0.gain.value=0.11;
+    src.connect(bp); bp.connect(g0); g0.connect(master); src.start(t);
+  }catch(e){}
+  // 2) 公鸡式两下：“咕——咕”
+  roosterCry(t+0.015, 0.062, 520, 790, 0.13);
+  roosterCry(t+0.105, 0.105, 920, 560, 0.115);
 }
 /* 页面上任何一次点击都给一声 */
 document.getElementById('stage').addEventListener('pointerdown', function(){ uiClick(); }, true);
 
 /* BGM */
-var bgm=null, bgmFade=null, BGM_VOL=0.55;
+var bgm=null, bgmFade=null, BGM_VOL=0.28;
 function bgmInit(){
   if(bgm) return;
   bgm=new Audio('bgm.m4a');
