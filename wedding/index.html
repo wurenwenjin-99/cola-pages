@@ -125,6 +125,10 @@ body{display:flex;align-items:center;justify-content:center}
   opacity:0;transform:scale(.96);transition:opacity .24s,transform .24s;
 }
 #ok.show{opacity:1;transform:none}
+#okPhoto{
+  display:block;width:104px;height:auto;margin:0 auto 12px;
+  border:3px solid #fffdf4;box-shadow:0 0 0 2px #b99a68, 0 5px 12px rgba(60,35,15,.28);
+}
 #ok .okTitle{font-size:17px;letter-spacing:5px;color:var(--rust);margin-bottom:12px}
 #ok .okWho{font-size:15px;line-height:1.8;margin-bottom:13px}
 #ok .okDm{font-size:12px;line-height:1.85;color:#6b4a2a;background:#fdf6e0;border:2px dashed #cbb389;padding:10px;text-align:left}
@@ -191,6 +195,7 @@ body{display:flex;align-items:center;justify-content:center}
 
   <div id="okMask" class="px">
   <div id="ok" class="px panel">
+    <img id="okPhoto" src="couple.jpg" alt="我们的合照">
     <div class="okTitle">收 到 啦</div>
     <div class="okWho" id="okWho"></div>
     <div class="okDm">为了不漏掉你的回执，麻烦再私信我们一句<br><b>「我要来！」</b><br>这样就算这里出了岔子，我们也一定看得到。</div>
@@ -305,7 +310,14 @@ function flowerString(){
     if((x/6|0)%2===0) px(x-1,y+1,1,1,'#d98f9a');
   }
 }
-// 墙上的结婚合照（一幅横框，新娘红旗袍 + 新郎西装）
+// 墙上的结婚合照：优先用真照片，没加载好时退回像素画的小两口
+var wallPhoto=null;
+(function(){
+  var im=new Image();
+  im.onload=function(){ wallPhoto=im; };
+  im.src='couple.jpg';
+})();
+
 var FRAME={x:44,y:34,w:56,h:48};
 function drawFrame(){
   var f=FRAME;
@@ -318,9 +330,19 @@ function drawFrame(){
   px(gx,gy,gw,gh,'#8a3a2a');                                // 照片背景
   px(gx,gy,gw,Math.round(gh*0.46),'#9c4a33');
   px(gx,gy+gh-7,gw,7,'#6d2a22');
-  var sy=gy+gh-3-28;
-  drawSprite(BRIDE,BRIDE_LEGS[0], gx+4, sy, 2, PAL);
-  drawSprite(GROOM,GROOM_LEGS[0], gx+gw-4-18, sy, 2, PAL_G);
+  if(wallPhoto && wallPhoto.complete && wallPhoto.naturalWidth){
+    var sw=wallPhoto.naturalWidth, sh=wallPhoto.naturalHeight;
+    var ratio=gw/gh, r2=sw/sh, cw, ch, cx, cy;
+    if(r2>ratio){ ch=sh; cw=sh*ratio; cx=(sw-cw)/2; cy=0; }
+    else{ cw=sw; ch=sw/ratio; cx=0; cy=(sh-ch)*0.18; }
+    ctx.imageSmoothingEnabled=true;
+    ctx.drawImage(wallPhoto, cx,cy,cw,ch, gx,gy,gw,gh);
+    ctx.imageSmoothingEnabled=false;
+  }else{
+    var sy=gy+gh-3-28;
+    drawSprite(BRIDE,BRIDE_LEGS[0], gx+4, sy, 2, PAL);
+    drawSprite(GROOM,GROOM_LEGS[0], gx+gw-4-18, sy, 2, PAL_G);
+  }
   px(gx+gw/2-1,gy+4,2,1,'#f0c9a0'); px(gx+gw/2-2,gy+5,4,1,'#f0c9a0');  // 小小的暖光
   px(gx,gy,gw,1,'rgba(255,255,255,.20)');                   // 玻璃反光
 }
