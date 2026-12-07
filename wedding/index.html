@@ -69,16 +69,6 @@ body{display:flex;align-items:center;justify-content:center}
 }
 #btnJoin:active{transform:translateY(2px);box-shadow:inset 0 -2px 0 rgba(0,0,0,.28)}
 
-/* 墙上相框里的真照片（盖在画布上，清晰不糊） */
-#wallPic{
-  position:absolute;left:34.03%;top:15.23%;width:31.94%;height:14.84%;
-  object-fit:cover;z-index:2;pointer-events:none;
-  image-rendering:pixelated;image-rendering:crisp-edges;
-  opacity:0;transition:opacity .5s ease;
-  box-shadow:inset 0 0 0 1px rgba(40,20,8,.35);
-}
-#wallPic.show{opacity:1}
-
 /* 开始提示 */
 #hint{
   left:0;right:0;bottom:16%;text-align:center;font-size:14px;letter-spacing:3px;
@@ -166,7 +156,6 @@ body{display:flex;align-items:center;justify-content:center}
 <body>
 <div id="stage">
   <canvas id="cv" width="144" height="256"></canvas>
-  <img id="wallPic" src="couple-wall.png" alt="">
 
   <button id="sound" class="px" aria-label="音乐">♪</button>
 
@@ -341,19 +330,9 @@ function drawFrame(){
   px(gx,gy,gw,gh,'#8a3a2a');                                // 照片背景
   px(gx,gy,gw,Math.round(gh*0.46),'#9c4a33');
   px(gx,gy+gh-7,gw,7,'#6d2a22');
-  if(wallPhoto && wallPhoto.complete && wallPhoto.naturalWidth){
-    var sw=wallPhoto.naturalWidth, sh=wallPhoto.naturalHeight;
-    var ratio=gw/gh, r2=sw/sh, cw, ch, cx, cy;
-    if(r2>ratio){ ch=sh; cw=sh*ratio; cx=(sw-cw)/2; cy=0; }
-    else{ cw=sw; ch=sw/ratio; cx=0; cy=(sh-ch)*0.18; }
-    ctx.imageSmoothingEnabled=true;
-    ctx.drawImage(wallPhoto, cx,cy,cw,ch, gx,gy,gw,gh);
-    ctx.imageSmoothingEnabled=false;
-  }else{
-    var sy=gy+gh-3-28;
-    drawSprite(BRIDE,BRIDE_LEGS[0], gx+4, sy, 2, PAL);
-    drawSprite(GROOM,GROOM_LEGS[0], gx+gw-4-18, sy, 2, PAL_G);
-  }
+  var sy=gy+gh-3-28;
+  drawSprite(BRIDE,BRIDE_LEGS[0], gx+4, sy, 2, PAL);
+  drawSprite(GROOM,GROOM_LEGS[0], gx+gw-4-18, sy, 2, PAL_G);
   px(gx+gw/2-1,gy+4,2,1,'#f0c9a0'); px(gx+gw/2-2,gy+5,4,1,'#f0c9a0');  // 小小的暖光
   px(gx,gy,gw,1,'rgba(255,255,255,.20)');                   // 玻璃反光
 }
@@ -626,14 +605,6 @@ soundBtn.addEventListener('click', function(e){
 
 /* 相框点击 → 合照原图 */
 var box=document.getElementById('box'), boxIn=document.getElementById('boxIn'), boxCap=document.getElementById('boxCap');
-/* 墙上那层清晰照片：加载好再显示，避免闪 */
-(function(){
-  var el=document.getElementById('wallPic');
-  if(!el) return;
-  if(el.complete && el.naturalWidth) el.classList.add('show');
-  else el.addEventListener('load', function(){ el.classList.add('show'); });
-})();
-
 function openPhoto(){
   boxIn.innerHTML='';
   var img=document.createElement('img');
