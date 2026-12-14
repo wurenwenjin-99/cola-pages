@@ -825,6 +825,13 @@ document.getElementById('btnConfirm').addEventListener('click', function(e){
   if(!w) location.href=QUESTIONNAIRE_URL;
 });
 okMask.addEventListener('click', closeOk);
+/* 弹窗开着时，点它身上任何地方都关掉（按钮除外） */
+document.getElementById('stage').addEventListener('click', function(e){
+  if(!okMask.classList.contains('show')) return;
+  var t=e.target;
+  if(t && t.tagName==='BUTTON') return;
+  closeOk();
+}, true);
 flushQueue();
 function saveLocal(name,fam){
   try{ localStorage.setItem('rsvp_done', JSON.stringify({name:name,fam:fam,at:Date.now()})); }catch(e){}
