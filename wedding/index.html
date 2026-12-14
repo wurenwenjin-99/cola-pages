@@ -597,6 +597,7 @@ stage.addEventListener('click', function(e){
   if(mode==='idle'){
     mode='walk'; walkStart=performance.now(); hint.classList.add('hidden');
     audioInit(); musicStart();
+    setTimeout(function(){ ensurePhoto(); }, 1200);   // 开场后悄悄预载邀请函底图
     if(AC&&AC.state==='suspended') AC.resume();
     return;
   }
@@ -713,13 +714,23 @@ var okMask=document.getElementById('okMask'), okBox=document.getElementById('ok'
 
 /* 回执卡：1080x1350 的像素风卡片，宾客长按保存后发给新娘 */
 var posterImg=null, lastNick='';
+var _webp=null;
+function supportsWebp(){
+  if(_webp!==null) return _webp;
+  _webp = false;
+  try{
+    var c=document.createElement('canvas'); c.width=c.height=1;
+    _webp = c.toDataURL('image/webp').indexOf('data:image/webp')===0;
+  }catch(e){}
+  return _webp;
+}
 function ensurePhoto(){
   return new Promise(function(res){
     if(posterImg && posterImg.naturalWidth) return res(posterImg);
     var im=new Image();
     im.onload=function(){ posterImg=im; res(im); };
     im.onerror=function(){ res(null); };
-    im.src='poster.jpg';
+    im.src = (supportsWebp() ? 'poster.webp' : 'poster.jpg');
   });
 }
 function makeCard(name, fam){
