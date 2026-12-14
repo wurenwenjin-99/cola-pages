@@ -148,7 +148,7 @@ body{display:flex;align-items:center;justify-content:center}
   background:none;border:none;box-shadow:none;cursor:pointer;
 }
 #ok button.okClose:active{transform:translateY(1px)}
-#ok .okBtns button.gold{background:var(--gold);color:#3f2a17;box-shadow:inset 0 -4px 0 rgba(90,60,0,.25)}
+#okHint{font-size:11px;color:#8a6a45;margin-top:9px;letter-spacing:.5px}
 #ok .okWho{font-size:15px;line-height:1.8;margin-bottom:13px}
 #ok .okDm{font-size:12px;line-height:1.85;color:#6b4a2a;background:#fdf6e0;border:2px dashed #cbb389;padding:10px;text-align:left}
 #ok .okDm b{color:var(--rust);font-size:14px;letter-spacing:1px}
@@ -215,9 +215,9 @@ body{display:flex;align-items:center;justify-content:center}
     <div class="okWho" id="okWho"></div>
     <img id="okCard" alt="回执卡">
     <div class="okBtns">
-      <button id="btnSave" type="button" class="gold">保 存 照 片</button>
       <button id="btnConfirm" type="button">邀请确认信息</button>
     </div>
+    <div id="okHint">长按上面这张图保存</div>
     <div id="okSave"></div>
   </div>
   </div>
@@ -813,21 +813,6 @@ function done(name, fam){
 }
 function closeOk(){ okMask.classList.remove('show'); okBox.classList.remove('show'); }
 document.getElementById('btnClose').addEventListener('click', function(e){ e.stopPropagation(); closeOk(); });
-
-/* 保存照片 */
-document.getElementById('btnSave').addEventListener('click', function(e){
-  e.stopPropagation();
-  if(!okCard.src) return;
-  try{
-    var a=document.createElement('a');
-    a.href=okCard.src;
-    a.download='邀请函-'+(lastNick||'来宾')+'.jpg';
-    document.body.appendChild(a); a.click();
-    setTimeout(function(){ a.parentNode && a.parentNode.removeChild(a); },400);
-  }catch(err){
-    okSave.textContent='长按上面这张图保存也一样';
-  }
-});
 
 /* 邀请确认信息 → 问卷星 */
 document.getElementById('btnConfirm').addEventListener('click', function(e){
