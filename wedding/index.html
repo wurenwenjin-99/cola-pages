@@ -724,14 +724,31 @@ function supportsWebp(){
   }catch(e){}
   return _webp;
 }
-function ensurePhoto(){
+var posterPromise=null;
+function loadImg(src){
   return new Promise(function(res){
-    if(posterImg && posterImg.naturalWidth) return res(posterImg);
     var im=new Image();
-    im.onload=function(){ posterImg=im; res(im); };
+    im.onload=function(){ res(im); };
     im.onerror=function(){ res(null); };
-    im.src = (supportsWebp() ? 'poster.webp' : 'poster.jpg');
+    im.src=src;
   });
+}
+function ensurePhoto(){
+  if(posterImg && posterImg.naturalWidth) return Promise.resolve(posterImg);
+  if(posterPromise) return posterPromise;
+  var chain = supportsWebp()
+    ? loadImg('poster.webp').then(function(im){ return im || loadImg('poster.jpg'); })
+    : loadImg('poster.jpg');
+  posterPromise = chain.then(function(im){
+    if(im && im.naturalWidth){ posterImg=im; }
+    else{ posterPromise=null; }
+    return im;
+  });
+  return posterPromise;
+}
+function sayOk(msg){
+  okSave.textContent = msg || '';
+  okSave.style.display = msg ? 'block' : 'none';
 }
 function makeCard(name, fam){
   var im=posterImg;
@@ -763,7 +780,7 @@ function makeCard(name, fam){
   for(var i=0;i<nm.length;i++){
     g.fillText(nm.charAt(i), 900*k + i*adv, base);
   }
-  return c.toDataURL('image/png');
+  return c.toDataURL('image/jpeg', 0.92);
 }
 function fontReady(){
   if(!document.fonts || !document.fonts.load) return Promise.resolve();
@@ -776,16 +793,20 @@ function done(name, fam){
   lastNick = name;
   okWho.textContent = name + '，那天给你留个位置。';
   okCard.style.display='none';
-  okSave.style.display='none';
+  sayOk('正在生成你的邀请函…');
   okMask.classList.add('show'); okBox.classList.add('show');
-  ensurePhoto().then(function(){
+  ensurePhoto().then(function(im){
+    if(!im){
+      sayOk('邀请函没加载出来，网络不太行，过一会儿再点一次「是否参加」');
+      return;
+    }
     try{
       okCard.src=makeCard(name, fam||'');
       okCard.style.display='block';
-      okSave.style.display='none';
+      sayOk('');
     }catch(e){
       okCard.style.display='none';
-      okSave.innerHTML='保存图片失败，直接<b>私信我们一句「我要来！」</b>也行。';
+      sayOk('邀请函生成失败，先把昵称发我微信也一样');
     }
   });
   saveLocal(name, fam||'');
@@ -800,7 +821,7 @@ document.getElementById('btnSave').addEventListener('click', function(e){
   try{
     var a=document.createElement('a');
     a.href=okCard.src;
-    a.download='邀请函-'+(lastNick||'来宾')+'.png';
+    a.download='邀请函-'+(lastNick||'来宾')+'.jpg';
     document.body.appendChild(a); a.click();
     setTimeout(function(){ a.parentNode && a.parentNode.removeChild(a); },400);
   }catch(err){
